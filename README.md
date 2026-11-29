@@ -1,8 +1,8 @@
 # ✈️ Havacılık Veritabanı Projesi (Aviation Database)
 
-Bu proje, İstanbul Teknik Üniversitesi (İTÜ) Veritabanı Sistemleri dersi kapsamında geliştirilen, havacılık verilerinin (havalimanları, pistler, frekanslar, navigasyon araçları vb.) ilişkisel bir veritabanı (RDBMS) üzerinde tutulmasını ve yönetilmesini sağlayan bir altyapı projesidir.
+Bu proje, İstanbul Teknik Üniversitesi (İTÜ) Veritabanı Sistemleri dersi kapsamında geliştirilen, havacılık verilerinin (havalimanları, pistler, frekanslar, navigasyon araçları vb.) ilişkisel bir veritabanı (RDBMS) üzerinde tutulmasını, yönetilmesini ve analiz edilmesini sağlayan bir altyapı projesidir.
 
-## 👥 Proje Ekibi (Grup 1)
+## 👥 Proje Ekibi
 
 | Öğrenci No | İsim Soyisim |
 | :--- | :--- |
@@ -18,9 +18,10 @@ Bu proje, İstanbul Teknik Üniversitesi (İTÜ) Veritabanı Sistemleri dersi ka
 .
 ├── .github/
 │   └── ISSUE_TEMPLATE/     # GitHub görev ve hata şablonları (bug.md, task.md)
-├── backend/                # Python CRUD yöneticileri (db_connection.py ve *_manager.py)
+├── backend/                # Veritabanı bağlantısı, CRUD yöneticileri (*_manager.py) ve analitik modüller (analytics_*.py)
 ├── data/                   # Veritabanına aktarılacak ham CSV dosyaları
 ├── sql_scripts/            # İskelet (01), kısıtlamalar (02) ve otomatik veri ekleme (03)
+├── tests/                  # Birim ve geçici tablo (TEMP TABLE) tabanlı entegrasyon testleri
 ├── .gitignore              # Git takibi dışında bırakılan dosyalar (.env, venv/ vb.)
 ├── README.md               # Proje dokümantasyonu
 ├── docker-compose.yml      # PostgreSQL 15 Docker yapılandırması (Port: 54321:5432)
@@ -46,7 +47,7 @@ python -m venv venv
 pip install -r requirements.txt
 ```
 
-## 🧪 Tablo Yöneticileri ve Testler
+## 🧪 Tablo Yöneticileri (CRUD)
 
 Takımımız, `backend` klasörü altındaki yöneticileri (manager) `%s` parametrik yapısıyla (SQL Injection koruması) kodlamış olup, tüm veri ekleme işlemlerinde `COMMIT`/`ROLLBACK` işlem güvenliği sağlanmıştır. Modülleri lokalde test etmek için modül bayrağını (`-m`) kullanabilirsiniz (örn: `python -m backend.airports_manager`).
 
@@ -59,6 +60,30 @@ Takımımız, `backend` klasörü altındaki yöneticileri (manager) `%s` parame
 | `navaids` | `navaids_manager.py` | SELECT, INSERT | Boş stringleri SQL `NULL` değerine çeviren `_empty_to_none` eklendi. |
 | `regions` | `regions_manager.py` | SELECT, INSERT | `fk_regions_country` referans bütünlüğü rollback ile test edildi. |
 | `runways` | `runways_manager.py` | SELECT, INSERT | Type Hinting ve spesifik `psycopg2.Error` hata yakalaması eklendi. |
+
+## 📊 Analitik Sorgular ve Raporlama Modülleri
+
+8. hafta kapsamında her ekip üyesi, sorumlu olduğu tablo grubu için çoklu tablo birleştirme (`JOIN`) ve kümeleme/filtreleme (`GROUP BY`, `HAVING`) raporları geliştirmiştir. Tüm analitik fonksiyonlarda SQL Injection'a karşı `%s` parametre bağlama ve kaynak sızıntısını (Connection Leak) önlemek için `try-except-finally` içerisinde `cursor.close()` / `conn.close()` standardı uygulanmıştır.
+
+| Modül (`backend/`) | Derin JOIN Raporu | GROUP BY & HAVING Raporu | Öne Çıkan Teknik Detaylar |
+| :--- | :--- | :--- | :--- |
+| `analytics_airports.py` | Havalimanı koduna göre ülke ve bölge lokasyon haritası | 50'den fazla havalimanına sahip ülkeler | 3 tablolu `INNER JOIN` (`airports`, `countries`, `regions`). |
+| `analytics_runways.py` | Eşik uzunluğun üzerindeki aydınlatmalı (`lighted=1`) pistler | 1000'den fazla pisti olan yüzey tipleri | `unittest` & `TEMP TABLE` tabanlı entegrasyon testleri eklendi. |
+| `analytics_navaids.py` | Ülkeye göre navigasyon cihazları ve bağlı havalimanı | 100'den fazla kaydı olan cihaz tipleri (`DESC`) | Havalimanına bağlı olmayan cihazlar için `LEFT JOIN` ve `IS NOT NULL` filtresi. |
+| `analytics_regions.py` | Kıta koduna göre bölgeler ve bağlı ülkeler | 100'den fazla havalimanı olan büyük bölgeler | Tekrar eden bölge adlarının çakışmaması için `r.code` ile gruplama ve SQLi testi. |
+| `analytics_frequencies.py` | Frekans tipine göre havalimanı, MHz ve ülke listesi | 500'den fazla kaydı olan frekans tipleri | `LIMIT %s` desteği ve büyük/küçük harf duyarsız (`upper()`) filtreleme. |
+
+### Analitik Modülleri ve Otomatik Testleri Çalıştırma
+İlgili analitik modülü doğrudan terminalden çalıştırmak için:
+```bash
+python -m backend.analytics_airports
+```
+
+Otomatik birim testlerini çalıştırmak için:
+```bash
+python -m unittest discover -s tests -v
+```
+*(Veritabanı entegrasyon testlerini de dahil etmek için PowerShell'de `$env:RUN_DB_TESTS="1"; python -m unittest discover -s tests -v` komutunu kullanabilirsiniz.)*
 
 ## 🔄 Takım İş Akışı (Git Flow & Pull Requests)
 
@@ -84,6 +109,6 @@ Projemizin 5. ile 10. haftalar arasındaki çevik (agile) geliştirme süreci a�
 - [x] **Hafta 5: Veritabanı İskeleti ve Veri Aktarımı** (`CREATE TABLE`).
 - [x] **Hafta 6: İlişkisel Mimari ve Kısıtlamalar** (`ALTER TABLE`, Foreign Keys, UNIQUE).
 - [x] **Hafta 7: Backend Entegrasyonu ve Temel CRUD** (Python `psycopg2`, Manager dosyaları).
-- [ ] **Hafta 8: Kompleks SQL Sorguları ve Analitik** (`JOIN`, `GROUP BY`).
+- [x] **Hafta 8: Kompleks SQL Sorguları ve Analitik** (`JOIN`, `GROUP BY`, `HAVING`).
 - [ ] **Hafta 9: CLI Arayüzü, Hata Yönetimi ve Güvenlik.**
 - [ ] **Hafta 10: Optimizasyon, Dokümantasyon ve Teslim.**
