@@ -46,7 +46,7 @@ def get_navaids_by_country(country_code):
 def get_navaid_type_counts_over(minimum_count=100):
     """Return navaid types occurring more than ``minimum_count`` times.
 
-    Results are ordered from the least common qualifying type to the most
+    Results are ordered from the most common qualifying type to the least
     common. ``minimum_count`` is bound as a query parameter.
     """
     conn = get_connection()
@@ -64,7 +64,7 @@ def get_navaid_type_counts_over(minimum_count=100):
             WHERE type IS NOT NULL
             GROUP BY type
             HAVING COUNT(*) > %s
-            ORDER BY navaid_count ASC, navaid_type ASC;
+            ORDER BY navaid_count DESC, navaid_type ASC;
             """,
             (minimum_count,),
         )
