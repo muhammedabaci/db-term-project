@@ -1,13 +1,11 @@
 """Havacılık Veritabanı Yönetim Sistemi - Ana CLI Giriş Noktası."""
 
 from cli.airports_menu import airports_menu
-from cli.utils import get_int_input, pause, print_header
-
-
-def _coming_soon(module_name: str) -> None:
-    """Henüz bağlanmamış ekip modülleri için geçici bilgilendirme."""
-    print(f"\n🚧 {module_name} menüsü henüz geliştirme aşamasında.")
-    pause()
+from cli.frequencies_menu import frequencies_menu
+from cli.navaids_menu import navaids_menu
+from cli.regions_menu import regions_menu
+from cli.runways_menu import runways_menu
+from cli.utils import get_int_input, print_header
 
 
 def main() -> None:
@@ -30,17 +28,17 @@ def main() -> None:
         elif choice == 1:
             airports_menu()
         elif choice == 2:
-            _coming_soon("Pist İşlemleri (Runways)")
+            runways_menu()
         elif choice == 3:
-            _coming_soon("Navigasyon Cihazları (Navaids)")
+            navaids_menu()
         elif choice == 4:
-            _coming_soon("Bölge İşlemleri (Regions)")
+            regions_menu()
         elif choice == 5:
-            _coming_soon("Frekans İşlemleri (Frequencies)")
+            frequencies_menu()
 
 
 if __name__ == "__main__":
     try:
         main()
-    except KeyboardInterrupt:
-        print("\n\n⚠️  Program kullanıcı tarafından sonlandırıldı (Ctrl+C).")
+    except (KeyboardInterrupt, EOFError):
+        print("\n\n⚠️  Program kullanıcı tarafından sonlandırıldı.")
