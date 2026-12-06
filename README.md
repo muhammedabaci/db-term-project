@@ -1,6 +1,6 @@
 # ✈️ Havacılık Veritabanı Projesi (Aviation Database)
 
-Bu proje, İstanbul Teknik Üniversitesi (İTÜ) Veritabanı Sistemleri dersi kapsamında geliştirilen; havacılık verilerinin (havalimanları, pistler, frekanslar, navigasyon araçları, bölgeler vb.) ilişkisel bir veritabanı (PostgreSQL) üzerinde tutulmasını, yönetilmesini, analiz edilmesini ve modüler bir terminal arayüzü (CLI) üzerinden kullanılmasını sağlayan tam kapsamlı bir veritabanı yönetim sistemidir.
+Bu proje, İstanbul Teknik Üniversitesi (İTÜ) Veritabanı Sistemleri dersi kapsamında geliştirilen; havacılık verilerinin (havalimanları, pistler, frekanslar, navigasyon araçları, bölgeler vb.) ilişkisel bir veritabanı (PostgreSQL) üzerinde tutulmasını, yönetilmesini ve analiz edilmesini sağlayan tam kapsamlı bir veritabanı yönetim sistemidir.
 
 ## 👥 Proje Ekibi
 
@@ -14,21 +14,21 @@ Bu proje, İstanbul Teknik Üniversitesi (İTÜ) Veritabanı Sistemleri dersi ka
 
 ## 📂 Proje Mimarisi ve Dizin Yapısı
 
-Proje, **Katman Ayrımı (Separation of Concerns)** prensibiyle tasarlanmıştır: `cli/` katmanı yalnızca kullanıcı etkileşimi ve girdi doğrulamasından sorumludur (sıfır SQL); `backend/` katmanı ise yalnızca veritabanı sorgularını ve işlem yönetimini yürütür (sıfır `input()`).
+Proje, **Katman Ayrımı (Separation of Concerns)** prensibiyle tasarlanmıştır: `backend/` katmanı arayüzden tamamen bağımsız olarak yalnızca veritabanı sorgularını, referans bütünlüğünü ve işlem yönetimini yürütür; sunum katmanları bu modülleri doğrudan çağırır.
 
 ```text
 .
 ├── .github/
 │   └── ISSUE_TEMPLATE/     # GitHub görev ve hata şablonları (bug.md, task.md)
 ├── backend/                # Veritabanı bağlantısı, CRUD yöneticileri (*_manager.py) ve analitik modüller (analytics_*.py)
-├── cli/                    # Modüler terminal arayüzü alt menüleri (*_menu.py) ve ortak doğrulama araçları (utils.py)
+├── cli/                    # Alternatif terminal arayüzü alt menüleri ve girdi doğrulama araçları
 ├── data/                   # Veritabanına aktarılacak ham CSV dosyaları
 ├── sql_scripts/            # İskelet (01), kısıtlamalar (02) ve otomatik veri ekleme (03)
-├── tests/                  # Birim, mock tabanlı CLI ve geçici tablo (TEMP TABLE) entegrasyon testleri
+├── tests/                  # Birim ve geçici tablo (TEMP TABLE) entegrasyon testleri
 ├── .gitignore              # Git takibi dışında bırakılan dosyalar (.env, venv/ vb.)
 ├── README.md               # Proje dokümantasyonu
 ├── docker-compose.yml      # PostgreSQL 15 Docker yapılandırması (Port: 54321:5432)
-├── main.py                 # Ana CLI giriş noktası ve güvenli çıkış yönetimi
+├── main.py                 # Terminal arayüzü (CLI) giriş noktası
 └── requirements.txt        # Python kütüphaneleri (psycopg2-binary, python-dotenv)
 ```
 
@@ -51,51 +51,13 @@ python -m venv venv
 pip install -r requirements.txt
 ```
 
-### 3. CLI Uygulamasını Başlatma
-Veritabanı ayakta ve sanal ortam aktifken kök dizinde uygulamayı başlatın:
-```bash
-python main.py
-```
-
-```text
-=======================================================
-  ✈️  HAVACILIK VERİTABANI YÖNETİM SİSTEMİ
-=======================================================
-1. Havalimanı İşlemleri (Airports)
-2. Pist İşlemleri (Runways)
-3. Navigasyon Cihazları (Navaids)
-4. Bölge İşlemleri (Regions)
-5. Frekans İşlemleri (Frequencies)
-0. Çıkış
--------------------------------------------------------
-Seçiminiz (0-5):
-```
-
-*(İstenirse herhangi bir alt menü `python -m cli.airports_menu` şeklinde bağımsız olarak da çalıştırılabilir.)*
-
-## 💻 Modüler CLI Arayüzü, Hata Yönetimi ve Güvenlik
-
-9. hafta kapsamında 7. hafta (CRUD) ve 8. hafta (Analitik) modüllerinin tamamı tek bir terminal uygulamasında birleştirilmiştir:
-
-* **Sıfır SQL Politikası:** `cli/` klasöründe hiçbir SQL sorgusu veya `psycopg2` import'u yer almaz.
-* **Savunmacı Girdi Doğrulama (`cli/utils.py`):** Ham `input()` yerine ortak `get_int_input()` ve `get_non_empty_input()` araçları kullanılır; harf/negatif sayı/boş girdi durumlarında uygulama çökmeden kullanıcıyı uyarır.
-* **Güvenli Çıkış (Graceful Shutdown):** `main.py` en dış katmanda `KeyboardInterrupt` (`Ctrl+C`) ve `EOFError` sinyallerini yakalayarak yığın dökümü (traceback) göstermeden, veritabanı bağlantıları `finally` bloklarıyla kapanmış şekilde temiz çıkış yapar.
-
-| CLI Modülü (`cli/`) | Ana Fonksiyon | Bağlanan Backend Modülleri | Öne Çıkan Özellikler |
-| :--- | :--- | :--- | :--- |
-| `airports_menu.py` | `airports_menu()` | `airports_manager`, `analytics_airports` | Referans şablon; varsayılan eşik (`default=50`) ve FK rollback testi. |
-| `runways_menu.py` | `runways_menu()` | `runways_manager`, `analytics_runways` | 32-bit INT taşma koruması (`2147483647`), dinamik tablo hizalama ve mock'lu CLI testleri (`tests/test_runways_menu.py`). |
-| `navaids_menu.py` | `navaids_menu()` | `navaids_manager`, `analytics_navaids` | Opsiyonel alanlar için `"-"` → SQL `NULL` dönüşümü ve kalan kayıt bildirimi. |
-| `regions_menu.py` | `regions_menu()` | `regions_manager`, `analytics_regions` | Uzun adlar için `…` kırpma (`_fit`) ve dinamik kayıt sayacı. |
-| `frequencies_menu.py` | `frequencies_menu()` | `airport_frequencies_manager`, `analytics_frequencies` | `math.isfinite()` ile `nan`/`inf` korumalı ondalık MHz doğrulayıcı ve virgül/nokta desteği. |
-
 ## 🧪 Tablo Yöneticileri (CRUD)
 
-Takımımız, `backend` klasörü altındaki yöneticileri (manager) `%s` parametrik yapısıyla (SQL Injection koruması) kodlamış olup, tüm veri ekleme işlemlerinde `COMMIT`/`ROLLBACK` işlem güvenliği sağlanmıştır. Modülleri lokalde test etmek için modül bayrağını (`-m`) kullanabilirsiniz (örn: `python -m backend.airports_manager`).
+Takımımız, `backend/` klasörü altındaki yöneticileri (manager) `%s` parametrik yapısıyla (SQL Injection koruması) kodlamış olup, tüm yazma işlemlerinde `COMMIT`/`ROLLBACK` işlem güvenliği ve `ForeignKeyViolation` koruması sağlanmıştır. Modülleri lokalde test etmek için modül bayrağını (`-m`) kullanabilirsiniz (örn: `python -m backend.airports_manager`).
 
 | Veritabanı Tablosu | Python Yöneticisi | İşlemler (CRUD) | Kapsam ve Notlar |
 | :--- | :--- | :--- | :--- |
-| `airports` | `airports_manager.py` | SELECT, INSERT | Transaction güvenliği (`commit/rollback`) sağlandı. |
+| `airports` | `airports_manager.py` | SELECT, INSERT, UPDATE, DELETE | Tam CRUD; `ForeignKeyViolation` koruması ve `rowcount` kontrolü eklendi. |
 | `airport_comments` | `airport_comments_manager.py` | SELECT, INSERT | Tarih ekleme işleminde SQL `NOW()` fonksiyonu kullanıldı. |
 | `airport_frequencies` | `airport_frequencies_manager.py` | SELECT, INSERT | Frekanslar tipe göre filtrelenip sıralandı. |
 | `countries` | `countries_manager.py` | SELECT, INSERT | `chk_countries_continent` kısıtlaması için negatif testler yazıldı. |
@@ -105,7 +67,7 @@ Takımımız, `backend` klasörü altındaki yöneticileri (manager) `%s` parame
 
 ## 📊 Analitik Sorgular ve Raporlama Modülleri
 
-8. hafta kapsamında her ekip üyesi, sorumlu olduğu tablo grubu için çoklu tablo birleştirme (`JOIN`) ve kümeleme/filtreleme (`GROUP BY`, `HAVING`) raporları geliştirmiştir. Tüm analitik fonksiyonlarda SQL Injection'a karşı `%s` parametre bağlama ve kaynak sızıntısını (Connection Leak) önlemek için `try-except-finally` içerisinde `cursor.close()` / `conn.close()` standardı uygulanmıştır.
+Her ekip üyesi, sorumlu olduğu tablo grubu için çoklu tablo birleştirme (`JOIN`) ve kümeleme/filtreleme (`GROUP BY`, `HAVING`) raporları geliştirmiştir. Tüm analitik fonksiyonlarda SQL Injection'a karşı `%s` parametre bağlama ve kaynak sızıntısını (Connection Leak) önlemek için `try-except-finally` içerisinde `cursor.close()` / `conn.close()` standardı uygulanmıştır.
 
 | Modül (`backend/`) | Derin JOIN Raporu | GROUP BY & HAVING Raporu | Öne Çıkan Teknik Detaylar |
 | :--- | :--- | :--- | :--- |
@@ -116,11 +78,19 @@ Takımımız, `backend` klasörü altındaki yöneticileri (manager) `%s` parame
 | `analytics_frequencies.py` | Frekans tipine göre havalimanı, MHz ve ülke listesi | 500'den fazla kaydı olan frekans tipleri | `LIMIT %s` desteği ve büyük/küçük harf duyarsız (`upper()`) filtreleme. |
 
 ### Otomatik Testleri Çalıştırma
-Tüm birim ve CLI mock testlerini çalıştırmak için:
+Tüm birim ve mock testlerini çalıştırmak için:
 ```bash
 python -m unittest discover -s tests -v
 ```
 *(Veritabanı entegrasyon testlerini de dahil etmek için PowerShell'de `$env:RUN_DB_TESTS="1"; python -m unittest discover -s tests -v` komutunu kullanabilirsiniz.)*
+
+## 💻 Alternatif Kullanım: Terminal Arayüzü (CLI)
+
+Projenin arayüzden bağımsız `backend/` mimarisini doğrulamak amacıyla geliştirilen modüler terminal arayüzü (`main.py` ve `cli/`), sıfır SQL kuralı, ortak girdi doğrulama (`cli/utils.py`) ve `Ctrl+C` güvenli çıkış desteğiyle doğrudan çalıştırılabilir:
+
+```bash
+python main.py
+```
 
 ## 🔄 Takım İş Akışı (Git Flow & Pull Requests)
 
@@ -141,11 +111,13 @@ Projemizin bütünlüğünü korumak ve çakışmaları (Merge Conflict) önleme
 
 ## 📅 Proje Yol Haritası (Roadmap)
 
-Projemizin 5. ile 10. haftalar arasındaki çevik (agile) geliştirme süreci aşağıdaki takvime göre yürütülmektedir:
+Projemizin 5. ile 12. haftalar arasındaki çevik (agile) geliştirme süreci aşağıdaki takvime göre yürütülmektedir:
 
 - [x] **Hafta 5: Veritabanı İskeleti ve Veri Aktarımı** (`CREATE TABLE`).
 - [x] **Hafta 6: İlişkisel Mimari ve Kısıtlamalar** (`ALTER TABLE`, Foreign Keys, UNIQUE).
 - [x] **Hafta 7: Backend Entegrasyonu ve Temel CRUD** (Python `psycopg2`, Manager dosyaları).
 - [x] **Hafta 8: Kompleks SQL Sorguları ve Analitik** (`JOIN`, `GROUP BY`, `HAVING`).
-- [x] **Hafta 9: CLI Arayüzü, Hata Yönetimi ve Güvenlik** (`main.py`, `cli/` alt menüleri, `cli/utils.py`).
-- [ ] **Hafta 10: Optimizasyon, Dokümantasyon ve Teslim.**
+- [x] **Hafta 9: Modüler CLI Arayüzü, Hata Yönetimi ve Güvenlik** (`main.py`, `cli/` alt menüleri, `cli/utils.py`).
+- [ ] **Hafta 10: Tam CRUD (`UPDATE`, `DELETE`) ve Referans Bütünlüğü Yönetimi** (`ForeignKeyViolation` koruması).
+- [ ] **Hafta 11: Web Uygulaması Arayüzü Geliştirme** (Flask ile `backend/` entegrasyonu).
+- [ ] **Hafta 12: Final Raporu, Dokümantasyon, Son Testler ve Teslim.**
