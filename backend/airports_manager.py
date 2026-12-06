@@ -1,5 +1,7 @@
 # backend/airports_manager.py
 
+import psycopg2
+
 from backend.db_connection import get_connection
 
 def get_airport_by_ident(ident_code):
@@ -68,25 +70,126 @@ def insert_basic_airport(airport_id, ident, name, airport_type, iso_country):
         if 'cursor' in locals() and cursor: cursor.close()
         if 'conn' in locals() and conn: conn.close()
 
+def update_airport(ident, new_name, new_type, new_iso_country):
+    """
+    Belirtilen ICAO/IATA koduna (ident) sahip havalimanının ad, tip ve ülke bilgisini günceller (UPDATE).
+    """
+    conn = get_connection()
+    if not conn:
+        return False
+
+    try:
+        cursor = conn.cursor()
+
+        query = """
+            UPDATE airports
+            SET name = %s, type = %s, iso_country = %s
+            WHERE ident = %s;
+        """
+
+        cursor.execute(query, (new_name, new_type, new_iso_country, ident))
+
+        if cursor.rowcount == 0:
+            print(f"ℹ️  '{ident}' koduna sahip havalimanı bulunamadı; güncelleme yapılmadı.")
+            return False
+
+        conn.commit()
+        print(f"✅ '{ident}' kodlu havalimanı başarıyla güncellendi.")
+        return True
+
+    except psycopg2.errors.ForeignKeyViolation:
+        conn.rollback()
+        print(f"❌ Güncelleme başarısız: '{new_iso_country}' ülke kodu countries tablosunda bulunmuyor.")
+        return False
+
+    except psycopg2.Error as e:
+        conn.rollback()
+        print(f"❌ Havalimanı güncellenirken hata oluştu: {e}")
+        return False
+
+    finally:
+        if "cursor" in locals() and cursor:
+            cursor.close()
+        if "conn" in locals() and conn:
+            conn.close()
+
+def delete_airport(ident):
+    """
+    Belirtilen ICAO/IATA koduna (ident) sahip havalimanını siler (DELETE).
+    Bağlı pist, frekans, yorum veya navigasyon cihazı varsa Foreign Key nedeniyle silme engellenir.
+    """
+    conn = get_connection()
+    if not conn:
+        return False
+
+    try:
+        cursor = conn.cursor()
+
+        query = """
+            DELETE FROM airports
+            WHERE ident = %s;
+        """
+
+        cursor.execute(query, (ident,))
+
+        if cursor.rowcount == 0:
+            print(f"ℹ️  '{ident}' koduna sahip havalimanı bulunamadı; silme yapılmadı.")
+            return False
+
+        conn.commit()
+        print(f"✅ '{ident}' kodlu havalimanı başarıyla silindi.")
+        return True
+
+    except psycopg2.errors.ForeignKeyViolation:
+        conn.rollback()
+        print(
+            f"❌ '{ident}' silinemedi: Bu havalimanına bağlı pist, frekans, yorum "
+            "veya navigasyon cihazı kayıtları bulunuyor (Referans Bütünlüğü)."
+        )
+        return False
+
+    except psycopg2.Error as e:
+        conn.rollback()
+        print(f"❌ Havalimanı silinirken hata oluştu: {e}")
+        return False
+
+    finally:
+        if "cursor" in locals() and cursor:
+            cursor.close()
+        if "conn" in locals() and conn:
+            conn.close()
+
 # Dosya doğrudan terminalden çalıştırıldığında test işlemleri yapar
 if __name__ == "__main__":
-    print("--- ✈️ Havalimanı Yöneticisi Testi Başlıyor ---")
-    
-    # 1. SELECT Testi: İstanbul Havalimanı'nı (LTFM) arayalım
+    print("--- ✈️ Havalimanı Yöneticisi Tam CRUD Testi Başlıyor ---")
+
+    # 1. SELECT Testi
     print("\n[TEST 1] Havalimanı Aranıyor: LTFM")
-    ltfm = get_airport_by_ident('LTFM')
+    ltfm = get_airport_by_ident("LTFM")
     if ltfm:
         print(f"Bulunan Kayıt: ID={ltfm[0]}, Kod={ltfm[1]}, İsim={ltfm[2]}, Ülke={ltfm[4]}")
-    else:
-        print("LTFM bulunamadı (Veriler tam yüklenmemiş olabilir).")
 
-    # 2. INSERT Testi: Sisteme hayali bir test havalimanı ekleyelim
-    # (Eğer bu ID veya ident zaten varsa except bloğuna düşüp rollback yapacaktır)
-    print("\n[TEST 2] Yeni Havalimanı Ekleniyor...")
-    insert_result = insert_basic_airport(
-        airport_id=999999, 
-        ident="TEST-01", 
-        name="İTÜ KKTC Test Havalimanı", 
-        airport_type="small_airport", 
-        iso_country="TR"
+    # 2. INSERT Testi
+    print("\n[TEST 2] Yeni Havalimanı Ekleniyor (TEST-01)...")
+    insert_basic_airport(
+        airport_id=999999,
+        ident="TEST-01",
+        name="İTÜ KKTC Test Havalimanı",
+        airport_type="small_airport",
+        iso_country="TR",
     )
+
+    # 3. UPDATE Testi (Geçerli + Geçersiz Ülke)
+    print("\n[TEST 3a] TEST-01 Güncelleniyor...")
+    update_airport("TEST-01", "İTÜ Güncel Test Havalimanı", "medium_airport", "TR")
+    print("Güncel Kayıt:", get_airport_by_ident("TEST-01"))
+
+    print("\n[TEST 3b] Geçersiz Ülke Koduyla UPDATE Denemesi (FK hatası bekleniyor)...")
+    update_airport("TEST-01", "Hatalı Kayıt", "medium_airport", "XX")
+
+    # 4. DELETE Testi (FK Koruması + Temiz Silme)
+    print("\n[TEST 4a] Bağlı Kayıtları Olan LTFM Siliniyor (FK engeli bekleniyor)...")
+    delete_airport("LTFM")
+
+    print("\n[TEST 4b] Bağımsız TEST-01 Siliniyor (Başarılı bekleniyor)...")
+    delete_airport("TEST-01")
