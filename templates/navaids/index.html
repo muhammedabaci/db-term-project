@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Navigasyon Cihazları - Havacılık Veritabanı{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h2 class="mb-0">📡 Navigasyon Cihazları (Navaids)</h2>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('navaids.analytics') }}" class="btn btn-outline-primary">📊 Analitik Raporlar</a>
+        <a href="{{ url_for('navaids.add') }}" class="btn btn-success">+ Yeni Navaid Ekle</a>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <form action="{{ url_for('navaids.index') }}" method="GET" class="row g-2 align-items-center">
+            <div class="col-md-9">
+                <label for="navaid_id" class="visually-hidden">Navaid ID</label>
+                <input type="number" min="1" name="navaid_id" id="navaid_id" class="form-control"
+                       placeholder="Navaid ID girin" value="{{ search_id }}" required>
+            </div>
+            <div class="col-md-3 d-grid">
+                <button type="submit" class="btn btn-primary">ID ile Ara</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if navaid %}
+<div class="card shadow-sm">
+    <div class="card-header bg-dark text-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>Navaid Kaydı: <strong>{{ navaid[1] }}</strong></span>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('navaids.edit', navaid_id=navaid[0]) }}" class="btn btn-sm btn-warning">Güncelle</a>
+            <form action="{{ url_for('navaids.delete', navaid_id=navaid[0]) }}" method="POST"
+                  onsubmit="return confirm('{{ navaid[1] }} kaydını silmek istediğinize emin misiniz?');">
+                <button type="submit" class="btn btn-sm btn-danger">Sil</button>
+            </form>
+        </div>
+    </div>
+    <div class="card-body table-responsive">
+        <table class="table table-bordered mb-0">
+            <tbody>
+                <tr><th>ID</th><td>{{ navaid[0] }}</td></tr>
+                <tr><th>Ident</th><td>{{ navaid[1] or "-" }}</td></tr>
+                <tr><th>Ad</th><td>{{ navaid[2] or "-" }}</td></tr>
+                <tr><th>Tür</th><td>{{ navaid[3] or "-" }}</td></tr>
+                <tr><th>Frekans (kHz)</th><td>{{ navaid[4] if navaid[4] is not none else "-" }}</td></tr>
+                <tr><th>Ülke Kodu</th><td>{{ navaid[5] or "-" }}</td></tr>
+                <tr><th>Güç</th><td>{{ navaid[6] or "-" }}</td></tr>
+                <tr><th>Bağlı Havalimanı</th><td>{{ navaid[7] or "-" }}</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
