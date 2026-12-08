@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Yeni Havalimanı Ekle - Havacılık Veritabanı{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">+ Yeni Havalimanı Ekle</h5>
+                <a href="{{ url_for('airports.index') }}" class="btn btn-sm btn-outline-light">
+                    ← Geri Dön
+                </a>
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('airports.add') }}" method="POST">
+                    <div class="mb-3">
+                        <label for="airport_id" class="form-label">Havalimanı ID (Tam Sayı)</label>
+                        <input
+                            type="number"
+                            class="form-control"
+                            id="airport_id"
+                            name="airport_id"
+                            placeholder="Örn: 999999"
+                            required
+                        >
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="ident" class="form-label">Kod (ICAO / IATA Ident)</label>
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="ident"
+                            name="ident"
+                            placeholder="Örn: TEST-01"
+                            required
+                        >
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Havalimanı Adı</label>
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="name"
+                            name="name"
+                            placeholder="Örn: İTÜ KKTC Test Havalimanı"
+                            required
+                        >
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="airport_type" class="form-label">Tip</label>
+                        <select class="form-select" id="airport_type" name="airport_type" required>
+                            <option value="small_airport">small_airport</option>
+                            <option value="medium_airport">medium_airport</option>
+                            <option value="large_airport">large_airport</option>
+                            <option value="heliport">heliport</option>
+                            <option value="seaplane_base">seaplane_base</option>
+                            <option value="closed">closed</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="iso_country" class="form-label">Ülke Kodu (ISO 2 Harf)</label>
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="iso_country"
+                            name="iso_country"
+                            placeholder="Örn: TR, US, DE"
+                            maxlength="2"
+                            required
+                        >
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-success">Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

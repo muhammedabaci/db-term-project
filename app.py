@@ -2,10 +2,15 @@ import os
 from dotenv import load_dotenv
 from flask import Flask, render_template
 
+from web.airports_bp import airports_bp
+
 load_dotenv()
 
 app = Flask(__name__)
 app.secret_key = os.getenv("FLASK_SECRET_KEY", "aviation-db-dev-secret")
+
+# Blueprint kayıtları
+app.register_blueprint(airports_bp)
 
 
 @app.route("/")
