@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}Havalimanı Güncelle ({{ airport[1] }}) - Havacılık Veritabanı{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">✏️ Havalimanı Güncelle: <strong>{{ airport[1] }}</strong></h5>
+                <a href="{{ url_for('airports.index', ident=airport[1]) }}" class="btn btn-sm btn-outline-light">
+                    ← Geri Dön
+                </a>
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('airports.edit', ident=airport[1]) }}" method="POST">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-muted">ID (Değiştirilemez)</label>
+                            <input type="text" class="form-control bg-light" value="{{ airport[0] }}" disabled>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-muted">Kod / Ident (Değiştirilemez)</label>
+                            <input type="text" class="form-control bg-light" value="{{ airport[1] }}" disabled>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Havalimanı Adı</label>
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="name"
+                            name="name"
+                            value="{{ airport[2] }}"
+                            required
+                        >
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="airport_type" class="form-label">Tip</label>
+                        <select class="form-select" id="airport_type" name="airport_type" required>
+                            {% set types = ["small_airport", "medium_airport", "large_airport", "heliport", "seaplane_base", "closed"] %}
+                            {% for t in types %}
+                                <option value="{{ t }}" {% if airport[3] == t %}selected{% endif %}>
+                                    {{ t }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="iso_country" class="form-label">Ülke Kodu (ISO 2 Harf)</label>
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="iso_country"
+                            name="iso_country"
+                            value="{{ airport[4] }}"
+                            maxlength="2"
+                            required
+                        >
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-warning">Değişiklikleri Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

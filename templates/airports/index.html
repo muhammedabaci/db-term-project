@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Havalimanları - Havacılık Veritabanı{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0">✈️ Havalimanı Yönetimi</h2>
+    <div>
+        <a href="{{ url_for('airports.analytics') }}" class="btn btn-outline-primary me-2">
+            📊 Analitik Raporlar
+        </a>
+        <a href="{{ url_for('airports.add') }}" class="btn btn-success">
+            + Yeni Havalimanı Ekle
+        </a>
+    </div>
+</div>
+
+<!-- Arama Formu (GET) -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <form action="{{ url_for('airports.index') }}" method="GET" class="row g-2 align-items-center">
+            <div class="col-md-9">
+                <input
+                    type="text"
+                    name="ident"
+                    class="form-control"
+                    placeholder="Havalimanı kodu girin (Örn: LTFM, LTBA, KJFK)..."
+                    value="{{ search_ident }}"
+                    required
+                >
+            </div>
+            <div class="col-md-3 d-grid">
+                <button type="submit" class="btn btn-primary">Ara</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Arama Sonucu -->
+{% if airport %}
+<div class="card shadow-sm">
+    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+        <span>Havalimanı Detayı: <strong>{{ airport[1] }}</strong></span>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('airports.edit', ident=airport[1]) }}" class="btn btn-sm btn-warning">
+                Güncelle
+            </a>
+            <form
+                action="{{ url_for('airports.delete', ident=airport[1]) }}"
+                method="POST"
+                onsubmit="return confirm('{{ airport[1] }} kodlu havalimanını silmek istediğinize emin misiniz?');"
+            >
+                <button type="submit" class="btn btn-sm btn-danger">Sil</button>
+            </form>
+        </div>
+    </div>
+    <div class="card-body">
+        <table class="table table-bordered mb-0">
+            <tbody>
+                <tr>
+                    <th style="width: 25%;">ID</th>
+                    <td>{{ airport[0] }}</td>
+                </tr>
+                <tr>
+                    <th>Kod (Ident)</th>
+                    <td>{{ airport[1] }}</td>
+                </tr>
+                <tr>
+                    <th>Havalimanı Adı</th>
+                    <td>{{ airport[2] }}</td>
+                </tr>
+                <tr>
+                    <th>Tip</th>
+                    <td>{{ airport[3] }}</td>
+                </tr>
+                <tr>
+                    <th>Ülke Kodu (ISO)</th>
+                    <td>{{ airport[4] }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

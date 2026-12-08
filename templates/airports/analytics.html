@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}Havalimanı Analitikleri - Havacılık Veritabanı{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0">📊 Havalimanı Analitik Raporları</h2>
+    <a href="{{ url_for('airports.index') }}" class="btn btn-outline-secondary">
+        ← Havalimanlarına Dön
+    </a>
+</div>
+
+<!-- SENARYO 1: Derin JOIN (Lokasyon Haritası) -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-dark text-white">
+        <strong>Senaryo 1:</strong> Havalimanı Lokasyon Detayı (Airports + Countries + Regions JOIN)
+    </div>
+    <div class="card-body">
+        <form action="{{ url_for('airports.analytics') }}" method="GET" class="row g-2 align-items-center mb-3">
+            <input type="hidden" name="min_count" value="{{ min_count }}">
+            <div class="col-md-9">
+                <input
+                    type="text"
+                    name="ident"
+                    class="form-control"
+                    placeholder="Havalimanı kodu girin (Örn: LTFM, KJFK)..."
+                    value="{{ search_ident }}"
+                    required
+                >
+            </div>
+            <div class="col-md-3 d-grid">
+                <button type="submit" class="btn btn-primary">Lokasyonu Getir</button>
+            </div>
+        </form>
+
+        {% if location_info %}
+        <table class="table table-bordered mb-0">
+            <tbody>
+                <tr>
+                    <th style="width: 25%;">Havalimanı Adı</th>
+                    <td>{{ location_info[0] }}</td>
+                </tr>
+                <tr>
+                    <th>Tip</th>
+                    <td>{{ location_info[1] }}</td>
+                </tr>
+                <tr>
+                    <th>Ülke</th>
+                    <td>{{ location_info[2] }}</td>
+                </tr>
+                <tr>
+                    <th>Bölge</th>
+                    <td>{{ location_info[3] }}</td>
+                </tr>
+            </tbody>
+        </table>
+        {% endif %}
+    </div>
+</div>
+
+<!-- SENARYO 2: GROUP BY & HAVING (Yoğunluk Raporu) -->
+<div class="card shadow-sm">
+    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+        <span><strong>Senaryo 2:</strong> Ülkelere Göre Havalimanı Yoğunluğu (GROUP BY &amp; HAVING)</span>
+        <span class="badge bg-info text-dark">Toplam {{ country_stats | length }} Ülke</span>
+    </div>
+    <div class="card-body">
+        <form action="{{ url_for('airports.analytics') }}" method="GET" class="row g-2 align-items-center mb-3">
+            {% if search_ident %}
+                <input type="hidden" name="ident" value="{{ search_ident }}">
+            {% endif %}
+            <div class="col-md-9">
+                <div class="input-group">
+                    <span class="input-group-text">Minimum Havalimanı Sayısı (&gt;)</span>
+                    <input
+                        type="number"
+                        name="min_count"
+                        class="form-control"
+                        value="{{ min_count }}"
+                        min="0"
+                        required
+                    >
+                </div>
+            </div>
+            <div class="col-md-3 d-grid">
+                <button type="submit" class="btn btn-primary">Filtrele</button>
+            </div>
+        </form>
+
+        {% if country_stats %}
+        <div class="table-responsive">
+            <table class="table table-striped table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 10%;">#</th>
+                        <th>Ülke Adı</th>
+                        <th style="width: 25%;">Havalimanı Sayısı</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in country_stats %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ row[0] }}</td>
+                        <td><strong>{{ row[1] }}</strong></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">Bu kriteri sağlayan ülke bulunamadı.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
