@@ -53,17 +53,17 @@ pip install -r requirements.txt
 
 ## 🧪 Tablo Yöneticileri (CRUD)
 
-Takımımız, `backend/` klasörü altındaki yöneticileri (manager) `%s` parametrik yapısıyla (SQL Injection koruması) kodlamış olup, tüm yazma işlemlerinde `COMMIT`/`ROLLBACK` işlem güvenliği ve `ForeignKeyViolation` koruması sağlanmıştır. Modülleri lokalde test etmek için modül bayrağını (`-m`) kullanabilirsiniz (örn: `python -m backend.airports_manager`).
+Takımımız, `backend/` klasörü altındaki tüm 7 yöneticiyi (manager) `%s` parametrik yapısıyla (SQL Injection koruması) kodlamış olup, tüm yazma işlemlerinde `COMMIT`/`ROLLBACK` işlem güvenliği, `rowcount == 0` kontrolü ve `ForeignKeyViolation` koruması sağlanmıştır. Modülleri lokalde test etmek için modül bayrağını (`-m`) kullanabilirsiniz (örn: `python -m backend.airports_manager`).
 
 | Veritabanı Tablosu | Python Yöneticisi | İşlemler (CRUD) | Kapsam ve Notlar |
 | :--- | :--- | :--- | :--- |
 | `airports` | `airports_manager.py` | SELECT, INSERT, UPDATE, DELETE | Tam CRUD; `ForeignKeyViolation` koruması ve `rowcount` kontrolü eklendi. |
-| `airport_comments` | `airport_comments_manager.py` | SELECT, INSERT | Tarih ekleme işleminde SQL `NOW()` fonksiyonu kullanıldı. |
-| `airport_frequencies` | `airport_frequencies_manager.py` | SELECT, INSERT | Frekanslar tipe göre filtrelenip sıralandı. |
-| `countries` | `countries_manager.py` | SELECT, INSERT | `chk_countries_continent` kısıtlaması için negatif testler yazıldı. |
-| `navaids` | `navaids_manager.py` | SELECT, INSERT | Boş stringleri SQL `NULL` değerine çeviren `_empty_to_none` eklendi. |
-| `regions` | `regions_manager.py` | SELECT, INSERT | `fk_regions_country` referans bütünlüğü rollback ile test edildi. |
-| `runways` | `runways_manager.py` | SELECT, INSERT | Type Hinting ve spesifik `psycopg2.Error` hata yakalaması eklendi. |
+| `airport_comments` | `airport_comments_manager.py` | SELECT, INSERT, UPDATE, DELETE | Tam CRUD; eklemede `NOW()`, güncellemede tarih koruma ve `airport_ref` FK koruması eklendi. |
+| `airport_frequencies` | `airport_frequencies_manager.py` | SELECT, INSERT, UPDATE, DELETE | Tam CRUD; tipe göre filtreleme, `airport_ref` FK koruması ve `rowcount` kontrolü eklendi. |
+| `countries` | `countries_manager.py` | SELECT, INSERT, UPDATE, DELETE | Tam CRUD; `CheckViolation` (`chk_countries_continent`) ve `ForeignKeyViolation` koruması eklendi. |
+| `navaids` | `navaids_manager.py` | SELECT, INSERT, UPDATE, DELETE | Tam CRUD; `_empty_to_none` dönüşümü, `ForeignKeyViolation` ve `rowcount` kontrolü eklendi. |
+| `regions` | `regions_manager.py` | SELECT, INSERT, UPDATE, DELETE | Tam CRUD; `fk_regions_country` ve bağlı havalimanı `ForeignKeyViolation` koruması eklendi. |
+| `runways` | `runways_manager.py` | SELECT, INSERT, UPDATE, DELETE | Tam CRUD; `get_runway_by_id`, Type Hinting ve `airport_ref` FK koruması eklendi. |
 
 ## 📊 Analitik Sorgular ve Raporlama Modülleri
 
@@ -118,6 +118,6 @@ Projemizin 5. ile 12. haftalar arasındaki çevik (agile) geliştirme süreci a�
 - [x] **Hafta 7: Backend Entegrasyonu ve Temel CRUD** (Python `psycopg2`, Manager dosyaları).
 - [x] **Hafta 8: Kompleks SQL Sorguları ve Analitik** (`JOIN`, `GROUP BY`, `HAVING`).
 - [x] **Hafta 9: Modüler CLI Arayüzü, Hata Yönetimi ve Güvenlik** (`main.py`, `cli/` alt menüleri, `cli/utils.py`).
-- [ ] **Hafta 10: Tam CRUD (`UPDATE`, `DELETE`) ve Referans Bütünlüğü Yönetimi** (`ForeignKeyViolation` koruması).
+- [x] **Hafta 10: Tam CRUD (`UPDATE`, `DELETE`) ve Referans Bütünlüğü Yönetimi** (`ForeignKeyViolation` koruması).
 - [ ] **Hafta 11: Web Uygulaması Arayüzü Geliştirme** (Flask ile `backend/` entegrasyonu).
 - [ ] **Hafta 12: Final Raporu, Dokümantasyon, Son Testler ve Teslim.**
