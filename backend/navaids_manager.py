@@ -216,8 +216,8 @@ if __name__ == "__main__":
                     "TEST-CRUD",
                     "Updated navaid CRUD test",
                     "NDB",
-                    frequency_khz=350,
-                    iso_country="TR",
+                    new_frequency_khz=350,
+                    new_iso_country="TR",
                 ))
                 print("Güncellenen kayıt:", get_navaid_by_id(test_id))
                 print("Olmayan ID UPDATE (beklenen False):", update_navaid(
@@ -231,7 +231,7 @@ if __name__ == "__main__":
                     "TEST-CRUD",
                     "Navaid CRUD test",
                     "VOR",
-                    iso_country="XX",
+                    new_iso_country="XX",
                 ))
                 print("Geçerli DELETE (beklenen True):", delete_navaid(test_id))
                 print("Olmayan ID DELETE (beklenen False):", delete_navaid(test_id))
