@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}Pist Analitikleri - Havacılık Veritabanı{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0">📊 Pist Analitik Raporları</h2>
+    <a href="{{ url_for('runways.index') }}" class="btn btn-outline-secondary">
+        ← Pistlere Dön
+    </a>
+</div>
+
+<!-- SENARYO 1: Derin JOIN (Aydınlatmalı Uzun Pistler) -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+        <span><strong>Senaryo 1:</strong> Aydınlatmalı Uzun Pistler (Runways + Airports + Regions JOIN)</span>
+        <span class="badge bg-info text-dark">Toplam {{ lighted_runways | length }} Pist</span>
+    </div>
+    <div class="card-body">
+        <form action="{{ url_for('runways.analytics') }}" method="GET" class="row g-2 align-items-center mb-3">
+            <input type="hidden" name="min_count" value="{{ min_count }}">
+            <div class="col-md-9">
+                <div class="input-group">
+                    <span class="input-group-text">Minimum Pist Uzunluğu (ft &gt;)</span>
+                    <input
+                        type="number"
+                        name="min_length"
+                        class="form-control"
+                        value="{{ min_length }}"
+                        min="0"
+                        required
+                    >
+                </div>
+            </div>
+            <div class="col-md-3 d-grid">
+                <button type="submit" class="btn btn-primary">Filtrele</button>
+            </div>
+        </form>
+
+        {% if lighted_runways %}
+        <div class="table-responsive">
+            <table class="table table-striped table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 8%;">#</th>
+                        <th style="width: 12%;">Pist ID</th>
+                        <th>Havalimanı Adı</th>
+                        <th>Bölge</th>
+                        <th style="width: 15%;">Yüzey</th>
+                        <th style="width: 15%;">Uzunluk (ft)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in lighted_runways %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ row[0] }}</td>
+                        <td>{{ row[1] }}</td>
+                        <td>{{ row[2] }}</td>
+                        <td>{{ row[3] or '-' }}</td>
+                        <td><strong>{{ row[4] }}</strong></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">Bu uzunluk eşiğini aşan aydınlatmalı pist bulunamadı.</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- SENARYO 2: GROUP BY & HAVING (Yüzey Tipi Yoğunluğu) -->
+<div class="card shadow-sm">
+    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+        <span><strong>Senaryo 2:</strong> Yüzey Tiplerine Göre Pist Yoğunluğu (GROUP BY &amp; HAVING)</span>
+        <span class="badge bg-info text-dark">Toplam {{ surface_stats | length }} Yüzey</span>
+    </div>
+    <div class="card-body">
+        <form action="{{ url_for('runways.analytics') }}" method="GET" class="row g-2 align-items-center mb-3">
+            <input type="hidden" name="min_length" value="{{ min_length }}">
+            <div class="col-md-9">
+                <div class="input-group">
+                    <span class="input-group-text">Minimum Pist Sayısı (&gt;)</span>
+                    <input
+                        type="number"
+                        name="min_count"
+                        class="form-control"
+                        value="{{ min_count }}"
+                        min="0"
+                        required
+                    >
+                </div>
+            </div>
+            <div class="col-md-3 d-grid">
+                <button type="submit" class="btn btn-primary">Filtrele</button>
+            </div>
+        </form>
+
+        {% if surface_stats %}
+        <div class="table-responsive">
+            <table class="table table-striped table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 10%;">#</th>
+                        <th>Yüzey Tipi</th>
+                        <th style="width: 25%;">Pist Sayısı</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in surface_stats %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ row[0] if row[0] else 'Belirtilmemiş' }}</td>
+                        <td><strong>{{ row[1] }}</strong></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">Bu kriteri sağlayan pist yüzey tipi bulunamadı.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
