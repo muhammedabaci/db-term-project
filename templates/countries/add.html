@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Yeni Ülke Ekle - Havacılık Veritabanı{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">+ Yeni Ülke Ekle</h5>
+                <a href="{{ url_for('countries.index') }}" class="btn btn-sm btn-outline-light">
+                    ← Geri Dön
+                </a>
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('countries.add') }}" method="POST">
+                    <div class="mb-3">
+                        <label for="country_id" class="form-label">Ülke ID (Tam Sayı)</label>
+                        <input type="number" class="form-control" id="country_id" name="country_id"
+                               placeholder="Örn: 999999" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="code" class="form-label">Ülke Kodu (ISO 2 Harf)</label>
+                        <input type="text" class="form-control" id="code" name="code"
+                               placeholder="Örn: QZ" maxlength="2" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Ülke Adı</label>
+                        <input type="text" class="form-control" id="name" name="name"
+                               placeholder="Örn: Test Ülkesi" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="continent" class="form-label">Kıta</label>
+                        <select class="form-select" id="continent" name="continent" required>
+                            {% for c in continents %}
+                                <option value="{{ c }}">{{ c }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="wikipedia_link" class="form-label">Wikipedia Linki <span class="text-muted">(isteğe bağlı)</span></label>
+                        <input type="url" class="form-control" id="wikipedia_link" name="wikipedia_link"
+                               placeholder="Örn: https://en.wikipedia.org/wiki/...">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="keywords" class="form-label">Anahtar Kelimeler <span class="text-muted">(isteğe bağlı)</span></label>
+                        <input type="text" class="form-control" id="keywords" name="keywords">
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-success">Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

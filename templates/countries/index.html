@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Ülkeler - Havacılık Veritabanı{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0">🌍 Ülke Yönetimi</h2>
+    <a href="{{ url_for('countries.add') }}" class="btn btn-success">
+        + Yeni Ülke Ekle
+    </a>
+</div>
+
+<!-- Arama Formu (GET) -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <form action="{{ url_for('countries.index') }}" method="GET" class="row g-2 align-items-center">
+            <div class="col-md-9">
+                <input
+                    type="text"
+                    name="code"
+                    class="form-control"
+                    placeholder="İki harfli ülke kodu girin (Örn: TR, DE, US)..."
+                    value="{{ search_code }}"
+                    maxlength="2"
+                    required
+                >
+            </div>
+            <div class="col-md-3 d-grid">
+                <button type="submit" class="btn btn-primary">Ara</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Arama Sonucu -->
+{% if country %}
+<div class="card shadow-sm">
+    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+        <span>Ülke Detayı: <strong>{{ country[1] }}</strong></span>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('regions.index', country=country[1]) }}" class="btn btn-sm btn-outline-light">
+                Bölgelerini Gör
+            </a>
+            <a href="{{ url_for('countries.edit', code=country[1]) }}" class="btn btn-sm btn-warning">
+                Güncelle
+            </a>
+            <form
+                action="{{ url_for('countries.delete', code=country[1]) }}"
+                method="POST"
+                onsubmit="return confirm('{{ country[1] }} kodlu ülkeyi silmek istediğinize emin misiniz?');"
+            >
+                <button type="submit" class="btn btn-sm btn-danger">Sil</button>
+            </form>
+        </div>
+    </div>
+    <div class="card-body">
+        <table class="table table-bordered mb-0">
+            <tbody>
+                <tr>
+                    <th style="width: 25%;">ID</th>
+                    <td>{{ country[0] }}</td>
+                </tr>
+                <tr>
+                    <th>Ülke Kodu</th>
+                    <td>{{ country[1] }}</td>
+                </tr>
+                <tr>
+                    <th>Ülke Adı</th>
+                    <td>{{ country[2] }}</td>
+                </tr>
+                <tr>
+                    <th>Kıta</th>
+                    <td>{{ country[3] }}</td>
+                </tr>
+                <tr>
+                    <th>Wikipedia</th>
+                    <td>
+                        {% if country[4] %}
+                            <a href="{{ country[4] }}" target="_blank" rel="noopener">{{ country[4] }}</a>
+                        {% else %}
+                            <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                <tr>
+                    <th>Anahtar Kelimeler</th>
+                    <td>{{ country[5] or "-" }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

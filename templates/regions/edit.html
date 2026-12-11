@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Bölge Güncelle ({{ region[1] }}) - Havacılık Veritabanı{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">✏️ Bölge Güncelle: <strong>{{ region[1] }}</strong></h5>
+                <a href="{{ url_for('regions.index', country=region[5]) }}" class="btn btn-sm btn-outline-light">
+                    ← Geri Dön
+                </a>
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('regions.edit', code=region[1], country=region[5]) }}" method="POST">
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label text-muted">ID (Değiştirilemez)</label>
+                            <input type="text" class="form-control bg-light" value="{{ region[0] }}" disabled>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label text-muted">Bölge Kodu (Değiştirilemez)</label>
+                            <input type="text" class="form-control bg-light" value="{{ region[1] }}" disabled>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label text-muted">Yerel Kod (Değiştirilemez)</label>
+                            <input type="text" class="form-control bg-light" value="{{ region[2] }}" disabled>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Bölge Adı</label>
+                        <input type="text" class="form-control" id="name" name="name"
+                               value="{{ region[3] }}" required>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="continent" class="form-label">Kıta</label>
+                            <select class="form-select" id="continent" name="continent" required>
+                                {% for c in continents %}
+                                    <option value="{{ c }}" {% if region[4] == c %}selected{% endif %}>{{ c }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="iso_country" class="form-label">Ülke Kodu (ISO 2 Harf)</label>
+                            <input type="text" class="form-control" id="iso_country" name="iso_country"
+                                   value="{{ region[5] }}" maxlength="2" required>
+                        </div>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-warning">Değişiklikleri Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
