@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block title %}Pist Güncelle (#{{ runway[0] }}) - Havacılık Veritabanı{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">✏️ Pist Güncelle: <strong>#{{ runway[0] }}</strong></h5>
+                <a href="{{ url_for('runways.index', runway_id=runway[0]) }}" class="btn btn-sm btn-outline-light">
+                    ← Geri Dön
+                </a>
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('runways.edit', runway_id=runway[0]) }}" method="POST">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-muted">Pist ID (Değiştirilemez)</label>
+                            <input type="text" class="form-control bg-light" value="{{ runway[0] }}" disabled>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="airport_ref" class="form-label">Havalimanı ID (airport_ref)</label>
+                            <input
+                                type="number"
+                                class="form-control"
+                                id="airport_ref"
+                                name="airport_ref"
+                                value="{{ form_data.get('airport_ref') if form_data is not none else runway[1] }}"
+                                min="1"
+                                required
+                            >
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="airport_ident" class="form-label">Havalimanı Kodu (airport_ident)</label>
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="airport_ident"
+                                name="airport_ident"
+                                value="{{ form_data.get('airport_ident') if form_data is not none else (runway[2] or '') }}"
+                                required
+                            >
+                        </div>
+                        <div class="col-md-6">
+                            <label for="surface" class="form-label">Yüzey Tipi (Surface)</label>
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="surface"
+                                name="surface"
+                                list="surface-options"
+                                value="{{ form_data.get('surface') if form_data is not none else (runway[5] or '') }}"
+                            >
+                            <datalist id="surface-options">
+                                <option value="ASP"></option>
+                                <option value="ASPH"></option>
+                                <option value="CON"></option>
+                                <option value="CONC"></option>
+                                <option value="GRS"></option>
+                                <option value="TURF"></option>
+                                <option value="GRVL"></option>
+                                <option value="DIRT"></option>
+                                <option value="WATER"></option>
+                            </datalist>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="length_ft" class="form-label">Pist Uzunluğu (ft)</label>
+                            <input
+                                type="number"
+                                class="form-control"
+                                id="length_ft"
+                                name="length_ft"
+                                value="{{ form_data.get('length_ft') if form_data is not none else (runway[3] if runway[3] is not none else '') }}"
+                                min="1"
+                            >
+                        </div>
+                        <div class="col-md-6">
+                            <label for="width_ft" class="form-label">Pist Genişliği (ft)</label>
+                            <input
+                                type="number"
+                                class="form-control"
+                                id="width_ft"
+                                name="width_ft"
+                                value="{{ form_data.get('width_ft') if form_data is not none else (runway[4] if runway[4] is not none else '') }}"
+                                min="1"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="lighted" class="form-label">Aydınlatmalı mı?</label>
+                            {% set current_lighted = form_data.get('lighted') if form_data is not none else (runway[6] | string if runway[6] is not none else '0') %}
+                            <select class="form-select" id="lighted" name="lighted" required>
+                                <option value="0" {% if current_lighted == '0' %}selected{% endif %}>0 - Hayır</option>
+                                <option value="1" {% if current_lighted == '1' %}selected{% endif %}>1 - Evet</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="closed" class="form-label">Kapalı mı?</label>
+                            {% set current_closed = form_data.get('closed') if form_data is not none else (runway[7] | string if runway[7] is not none else '0') %}
+                            <select class="form-select" id="closed" name="closed" required>
+                                <option value="0" {% if current_closed == '0' %}selected{% endif %}>0 - Açık (Hayır)</option>
+                                <option value="1" {% if current_closed == '1' %}selected{% endif %}>1 - Kapalı (Evet)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="le_ident" class="form-label">LE Pist Ucu (Opsiyonel)</label>
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="le_ident"
+                                name="le_ident"
+                                value="{{ form_data.get('le_ident') if form_data is not none else (runway[8] or '') }}"
+                            >
+                        </div>
+                        <div class="col-md-6">
+                            <label for="he_ident" class="form-label">HE Pist Ucu (Opsiyonel)</label>
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="he_ident"
+                                name="he_ident"
+                                value="{{ form_data.get('he_ident') if form_data is not none else (runway[9] or '') }}"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-warning">Değişiklikleri Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
