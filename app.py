@@ -5,6 +5,8 @@ from flask import Flask, render_template
 from web.airports_bp import airports_bp
 from web.countries_bp import countries_bp
 from web.regions_bp import regions_bp
+from web.runways_bp import runways_bp
+from web.navaids_bp import navaids_bp
 
 load_dotenv()
 
@@ -15,6 +17,8 @@ app.secret_key = os.getenv("FLASK_SECRET_KEY", "aviation-db-dev-secret")
 app.register_blueprint(airports_bp)
 app.register_blueprint(countries_bp)
 app.register_blueprint(regions_bp)
+app.register_blueprint(runways_bp)
+app.register_blueprint(navaids_bp)
 
 
 @app.route("/")
