@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Navaid Ekle - Havacılık Veritabanı{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">+ Yeni Navigasyon Cihazı Ekle</h5>
+                <a href="{{ url_for('navaids.index') }}" class="btn btn-sm btn-outline-light">← Geri</a>
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('navaids.add') }}" method="POST">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="navaid_id" class="form-label">Navaid ID</label>
+                            <input type="number" min="1" class="form-control" id="navaid_id" name="navaid_id" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="ident" class="form-label">Ident</label>
+                            <input type="text" maxlength="20" class="form-control" id="ident" name="ident" required>
+                        </div>
+                        <div class="col-md-8">
+                            <label for="name" class="form-label">Ad</label>
+                            <input type="text" maxlength="100" class="form-control" id="name" name="name" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="navaid_type" class="form-label">Tür</label>
+                            <input type="text" maxlength="50" class="form-control" id="navaid_type" name="navaid_type" placeholder="VOR, NDB..." required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="frequency_khz" class="form-label">Frekans (kHz, isteğe bağlı)</label>
+                            <input type="number" min="0" class="form-control" id="frequency_khz" name="frequency_khz">
+                            <div class="form-text">Bilinmiyorsa boş bırakın.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="iso_country" class="form-label">Ülke ISO kodu (isteğe bağlı)</label>
+                            <input type="text" maxlength="2" class="form-control" id="iso_country" name="iso_country">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="power" class="form-label">Güç (isteğe bağlı)</label>
+                            <input type="text" maxlength="20" class="form-control" id="power" name="power">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="associated_airport" class="form-label">Bağlı havalimanı Ident (isteğe bağlı)</label>
+                            <input type="text" maxlength="20" class="form-control" id="associated_airport" name="associated_airport">
+                        </div>
+                    </div>
+                    <div class="d-grid mt-4">
+                        <button type="submit" class="btn btn-success">Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
