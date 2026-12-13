@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Yorum Güncelle ({{ row[0] }}) - Havacılık Veritabanı{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">✏️ Yorum Güncelle: <strong>{{ row[0] }}</strong></h5>
+                <a href="{{ url_for('comments.index', airport_ref=row[2]) }}" class="btn btn-sm btn-outline-light">
+                    ← Geri Dön
+                </a>
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('comments.edit', airport_ref=row[2], comment_id=row[0]) }}" method="POST">
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label text-muted">Yorum ID (Değiştirilemez)</label>
+                            <input type="text" class="form-control bg-light" value="{{ row[0] }}" disabled>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label text-muted">Havalimanı ID (Değiştirilemez)</label>
+                            <input type="text" class="form-control bg-light" value="{{ row[2] }}" disabled>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label text-muted">Tarih (Değiştirilemez)</label>
+                            <input type="text" class="form-control bg-light"
+                                   value="{{ row[4].strftime('%Y-%m-%d %H:%M') if row[4] else '-' }}" disabled>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="member_nickname" class="form-label">Kullanıcı Adı</label>
+                        <input type="text" class="form-control" id="member_nickname" name="member_nickname"
+                               maxlength="100" value="{{ row[5] or '' }}">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="subject" class="form-label">Konu</label>
+                        <input type="text" class="form-control" id="subject" name="subject"
+                               value="{{ row[6] or '' }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="body" class="form-label">Yorum</label>
+                        <textarea class="form-control" id="body" name="body" rows="5" required>{{ row[7] or '' }}</textarea>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-warning">Değişiklikleri Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
