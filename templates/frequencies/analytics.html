@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Frekans Analitik - Havacılık Veritabanı{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0">📊 Frekans Analitik Raporları</h2>
+    <a href="{{ url_for('frequencies.index') }}" class="btn btn-outline-secondary">← Frekans Yönetimi</a>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-dark text-white">Frekans Tipine Göre Havalimanları (JOIN)</div>
+    <div class="card-body">
+        <form action="{{ url_for('frequencies.analytics') }}" method="GET" class="row g-2 mb-3">
+            <div class="col-md-9">
+                <input type="text" name="freq_type" class="form-control"
+                       placeholder="Frekans tipi girin (Örn: TWR, GND, ATIS)..."
+                       value="{{ freq_type }}" required>
+            </div>
+            <div class="col-md-3 d-grid">
+                <button type="submit" class="btn btn-primary">Listele</button>
+            </div>
+        </form>
+
+        {% if airport_rows %}
+        <p class="text-muted">{{ freq_type }} tipi için ilk {{ airport_rows|length }} kayıt gösteriliyor.</p>
+        <div class="table-responsive">
+            <table class="table table-striped table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 8%;">#</th>
+                        <th>Havalimanı</th>
+                        <th style="width: 15%;">MHz</th>
+                        <th>Ülke</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in airport_rows %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ row[0] }}</td>
+                        <td>{% if row[1] is not none %}{{ '%.3f'|format(row[1]) }}{% else %}-{% endif %}</td>
+                        <td>{{ row[2] }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-dark text-white">Yoğun Frekans Tipleri (GROUP BY &amp; HAVING)</div>
+    <div class="card-body">
+        <form action="{{ url_for('frequencies.analytics') }}" method="GET" class="row g-2 mb-3">
+            <input type="hidden" name="freq_type" value="{{ freq_type }}">
+            <div class="col-md-9">
+                <input type="text" name="min_count" class="form-control"
+                       placeholder="Minimum kayıt sayısı (varsayılan 500)"
+                       value="{{ min_count }}">
+            </div>
+            <div class="col-md-3 d-grid">
+                <button type="submit" class="btn btn-primary">Filtrele</button>
+            </div>
+        </form>
+
+        {% if type_stats %}
+        <div class="table-responsive">
+            <table class="table table-striped table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 10%;">#</th>
+                        <th>Frekans Tipi</th>
+                        <th style="width: 25%;">Kayıt Sayısı</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in type_stats %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ row[0] }}</td>
+                        <td><strong>{{ row[1] }}</strong></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">Bu kriteri sağlayan frekans tipi bulunamadı.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

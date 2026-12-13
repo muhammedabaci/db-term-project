@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Frekans Güncelle ({{ row[0] }}) - Havacılık Veritabanı{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">✏️ Frekans Güncelle: <strong>{{ row[0] }}</strong></h5>
+                <a href="{{ url_for('frequencies.index', airport_ref=row[1]) }}" class="btn btn-sm btn-outline-light">
+                    ← Geri Dön
+                </a>
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('frequencies.edit', airport_ref=row[1], freq_id=row[0]) }}" method="POST">
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label text-muted">Frekans ID (Değiştirilemez)</label>
+                            <input type="text" class="form-control bg-light" value="{{ row[0] }}" disabled>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label text-muted">Havalimanı ID (Değiştirilemez)</label>
+                            <input type="text" class="form-control bg-light" value="{{ row[1] }}" disabled>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label text-muted">Havalimanı Kodu (Değiştirilemez)</label>
+                            <input type="text" class="form-control bg-light" value="{{ row[2] }}" disabled>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="freq_type" class="form-label">Frekans Tipi</label>
+                        <input type="text" class="form-control" id="freq_type" name="freq_type"
+                               maxlength="30" value="{{ row[3] or '' }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Açıklama</label>
+                        <input type="text" class="form-control" id="description" name="description"
+                               value="{{ row[4] or '' }}">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="frequency_mhz" class="form-label">Frekans (MHz)</label>
+                        <input type="text" inputmode="decimal" class="form-control" id="frequency_mhz" name="frequency_mhz"
+                               value="{% if row[5] is not none %}{{ '%.3f'|format(row[5]) }}{% endif %}" required>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-warning">Değişiklikleri Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
