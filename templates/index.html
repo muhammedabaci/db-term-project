@@ -3,12 +3,140 @@
 {% block title %}Ana Sayfa - Havacılık Veritabanı{% endblock %}
 
 {% block content %}
-<div class="p-5 mb-4 bg-white rounded-3 shadow-sm">
-    <div class="container-fluid py-2">
-        <h1 class="display-6 fw-bold">✈️ Havacılık Veritabanı Yönetim Sistemi</h1>
-        <p class="col-md-9 fs-5 text-muted">
-            PostgreSQL ve saf SQL (psycopg2) tabanlı ilişkisel havacılık veritabanı için modüler Flask web arayüzü.
+<!-- Üst Karşılama Alanı -->
+<div class="p-4 p-md-5 mb-4 rounded-3 bg-dark text-white shadow-sm">
+    <div class="col-lg-9">
+        <h1 class="display-6 fw-bold mb-3">✈️ Havacılık Veritabanı Yönetim Sistemi</h1>
+        <p class="lead mb-0 text-light">
+            PostgreSQL tabanlı 7 ilişkisel tablo üzerinde tam CRUD işlemleri, Referans Bütünlüğü (Foreign Key)
+            koruması ve çok tablolu SQL analitik raporları (<code>JOIN</code>, <code>GROUP BY / HAVING</code>)
+            sunan modüler Flask arayüzü.
         </p>
+    </div>
+</div>
+
+<!-- 7 Modül Kartları -->
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+    <!-- 1. Havalimanları -->
+    <div class="col">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body d-flex flex-column">
+                <h5 class="card-title">🛫 Havalimanları (Airports)</h5>
+                <p class="card-text text-muted small">
+                    ICAO/Ident koduna göre havalimanı arama, yeni kayıt ekleme, güncelleme, silme ve ülke yoğunluğu
+                    analitikleri.
+                </p>
+                <div class="mt-auto d-flex gap-2">
+                    <a href="{{ url_for('airports.index') }}" class="btn btn-primary btn-sm">Yönetim</a>
+                    <a href="{{ url_for('airports.analytics') }}" class="btn btn-outline-secondary btn-sm">📊
+                        Analitik</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Pistler -->
+    <div class="col">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body d-flex flex-column">
+                <h5 class="card-title">🛬 Pistler (Runways)</h5>
+                <p class="card-text text-muted small">
+                    Pist ID veya havalimanı ID (<code>airport_ref</code>) ile listeleme, CRUD işlemleri, aydınlatmalı
+                    uzun pist ve yüzey analitikleri.
+                </p>
+                <div class="mt-auto d-flex gap-2">
+                    <a href="{{ url_for('runways.index') }}" class="btn btn-primary btn-sm">Yönetim</a>
+                    <a href="{{ url_for('runways.analytics') }}" class="btn btn-outline-secondary btn-sm">📊
+                        Analitik</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Navigasyon Cihazları -->
+    <div class="col">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body d-flex flex-column">
+                <h5 class="card-title">📡 Navigasyon Cihazları (Navaids)</h5>
+                <p class="card-text text-muted small">
+                    ID ile VOR/NDB cihazı sorgulama, CRUD işlemleri, ülkeye göre cihaz dağılımı ve tür yoğunluğu
+                    raporları.
+                </p>
+                <div class="mt-auto d-flex gap-2">
+                    <a href="{{ url_for('navaids.index') }}" class="btn btn-primary btn-sm">Yönetim</a>
+                    <a href="{{ url_for('navaids.analytics') }}" class="btn btn-outline-secondary btn-sm">📊
+                        Analitik</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Ülkeler -->
+    <div class="col">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body d-flex flex-column">
+                <h5 class="card-title">🌍 Ülkeler (Countries)</h5>
+                <p class="card-text text-muted small">
+                    ISO 2 harfli ülke koduyla arama, kıta ve bilgi güncelleme, FK korumalı silme ve bağlı bölgelere
+                    hızlı geçiş.
+                </p>
+                <div class="mt-auto d-flex gap-2">
+                    <a href="{{ url_for('countries.index') }}" class="btn btn-primary btn-sm">Yönetim</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. Bölgeler -->
+    <div class="col">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body d-flex flex-column">
+                <h5 class="card-title">🗺️ Bölgeler (Regions)</h5>
+                <p class="card-text text-muted small">
+                    Ülke koduna göre bölge listeleme, CRUD işlemleri, kıta bazlı bölge haritası ve havalimanı yoğunluğu
+                    raporları.
+                </p>
+                <div class="mt-auto d-flex gap-2">
+                    <a href="{{ url_for('regions.index') }}" class="btn btn-primary btn-sm">Yönetim</a>
+                    <a href="{{ url_for('regions.analytics') }}" class="btn btn-outline-secondary btn-sm">📊
+                        Analitik</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. Frekanslar -->
+    <div class="col">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body d-flex flex-column">
+                <h5 class="card-title">📻 Frekanslar (Frequencies)</h5>
+                <p class="card-text text-muted small">
+                    Havalimanı ID ile telsiz frekanslarını (TWR, GND, ATIS) yönetme ve frekans tipi yoğunluk
+                    analitikleri.
+                </p>
+                <div class="mt-auto d-flex gap-2">
+                    <a href="{{ url_for('frequencies.index') }}" class="btn btn-primary btn-sm">Yönetim</a>
+                    <a href="{{ url_for('frequencies.analytics') }}" class="btn btn-outline-secondary btn-sm">📊
+                        Analitik</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. Yorumlar -->
+    <div class="col">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body d-flex flex-column">
+                <h5 class="card-title">💬 Yorumlar (Comments)</h5>
+                <p class="card-text text-muted small">
+                    Havalimanlarına ait kullanıcı yorumlarını tarih sırasıyla listeleme, yeni yorum ekleme, düzenleme ve
+                    silme.
+                </p>
+                <div class="mt-auto d-flex gap-2">
+                    <a href="{{ url_for('comments.index') }}" class="btn btn-primary btn-sm">Yönetim</a>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 {% endblock %}
