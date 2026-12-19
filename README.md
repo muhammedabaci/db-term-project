@@ -1,6 +1,6 @@
 # ✈️ Havacılık Veritabanı Projesi (Aviation Database)
 
-Bu proje, İstanbul Teknik Üniversitesi (İTÜ) Veritabanı Sistemleri dersi kapsamında geliştirilen; havacılık verilerinin (havalimanları, pistler, frekanslar, navigasyon araçları, bölgeler vb.) ilişkisel bir veritabanı (PostgreSQL) üzerinde tutulmasını, yönetilmesini ve analiz edilmesini sağlayan tam kapsamlı bir veritabanı yönetim sistemidir.
+Bu proje, İstanbul Teknik Üniversitesi (İTÜ) Veritabanı Sistemleri dersi kapsamında geliştirilen; havacılık verilerinin (havalimanları, pistler, frekanslar, navigasyon cihazları, ülkeler, bölgeler ve yorumlar) ilişkisel bir veritabanı (PostgreSQL) üzerinde tutulmasını, yönetilmesini ve analiz edilmesini sağlayan tam kapsamlı bir veritabanı yönetim sistemidir.
 
 ## 👥 Proje Ekibi
 
@@ -14,22 +14,25 @@ Bu proje, İstanbul Teknik Üniversitesi (İTÜ) Veritabanı Sistemleri dersi ka
 
 ## 📂 Proje Mimarisi ve Dizin Yapısı
 
-Proje, **Katman Ayrımı (Separation of Concerns)** prensibiyle tasarlanmıştır: `backend/` katmanı arayüzden tamamen bağımsız olarak yalnızca veritabanı sorgularını, referans bütünlüğünü ve işlem yönetimini yürütür; sunum katmanları bu modülleri doğrudan çağırır.
+Proje, **Katman Ayrımı (Separation of Concerns)** prensibiyle tasarlanmıştır: `backend/` katmanı arayüzden tamamen bağımsız olarak yalnızca veritabanı sorgularını, referans bütünlüğünü ve işlem yönetimini yürütür; Flask web arayüzü (`web/`, `templates/`) ve alternatif terminal arayüzü (`cli/`) bu modülleri doğrudan çağırır. Web ve CLI katmanlarında ham SQL veya `psycopg2` kodu yer almaz.
 
 ```text
 .
 ├── .github/
 │   └── ISSUE_TEMPLATE/     # GitHub görev ve hata şablonları (bug.md, task.md)
 ├── backend/                # Veritabanı bağlantısı, CRUD yöneticileri (*_manager.py) ve analitik modüller (analytics_*.py)
+├── web/                    # Modüler Flask Blueprint'leri (*_bp.py)
+├── templates/              # Bootstrap 5 tabanlı Jinja2 şablonları (base.html, index.html ve modül sayfaları)
 ├── cli/                    # Alternatif terminal arayüzü alt menüleri ve girdi doğrulama araçları
 ├── data/                   # Veritabanına aktarılacak ham CSV dosyaları
 ├── sql_scripts/            # İskelet (01), kısıtlamalar (02) ve otomatik veri ekleme (03)
 ├── tests/                  # Birim ve geçici tablo (TEMP TABLE) entegrasyon testleri
 ├── .gitignore              # Git takibi dışında bırakılan dosyalar (.env, venv/ vb.)
 ├── README.md               # Proje dokümantasyonu
+├── app.py                  # Flask Web Uygulaması giriş noktası
 ├── docker-compose.yml      # PostgreSQL 15 Docker yapılandırması (Port: 54321:5432)
 ├── main.py                 # Terminal arayüzü (CLI) giriş noktası
-└── requirements.txt        # Python kütüphaneleri (psycopg2-binary, python-dotenv)
+└── requirements.txt        # Python kütüphaneleri (Flask, psycopg2-binary, python-dotenv)
 ```
 
 ## 🚀 Kurulum ve Çalıştırma (Docker & Python)
@@ -50,6 +53,27 @@ python -m venv venv
 .\venv\Scripts\activate
 pip install -r requirements.txt
 ```
+
+### 3. Web Uygulamasının Çalıştırılması
+Sanal ortam aktifken Flask sunucusunu başlatın:
+```bash
+python app.py
+```
+Tarayıcınızdan **`[http://127.0.0.1:5000](http://127.0.0.1:5000)`** adresine giderek ana kontrol paneli üzerinden tüm 7 veritabanı modülüne erişebilirsiniz.
+
+## 🌐 Web Uygulaması Arayüzü (Flask & Blueprint Mimarisi)
+
+Uygulama, 7 veritabanı tablosunun tamamını modüler **Flask Blueprint** yapısıyla sunar. Tüm arayüz sayfaları ortak `templates/base.html` şablonundan (Bootstrap 5) miras alır; tüm yazma işlemlerinde **PRG (Post-Redirect-Get)** deseni, yalnızca **`POST` metoduyla silme** güvenliği ve kullanıcıya anlık geri bildirim veren `flash()` bildirimleri kullanılır.
+
+| Modül | URL Ön Eki | Blueprint Dosyası | Web Özellikleri |
+| :--- | :--- | :--- | :--- |
+| **Havalimanları** | `/airports` | `web/airports_bp.py` | Kodla arama, ekleme, güncelleme, silme, analitik raporlar |
+| **Pistler** | `/runways` | `web/runways_bp.py` | ID ve `airport_ref` filtreleme, listeleme, CRUD, analitik raporlar |
+| **Navigasyon Cihazları** | `/navaids` | `web/navaids_bp.py` | ID ile arama, CRUD, ülke ve tür yoğunluğu analitikleri |
+| **Ülkeler** | `/countries` | `web/countries_bp.py` | ISO koduyla arama, CRUD, FK engeli uyarısı, bölgelere hızlı geçiş |
+| **Bölgeler** | `/regions` | `web/regions_bp.py` | Ülkeye göre listeleme, CRUD, kıta ve havalimanı yoğunluğu analitikleri |
+| **Frekanslar** | `/frequencies` | `web/frequencies_bp.py` | Havalimanı ID ile listeleme, CRUD, frekans tipi analitikleri |
+| **Yorumlar** | `/comments` | `web/comments_bp.py` | Havalimanı ID ile tarih sıralı listeleme, ekleme, güncelleme, silme |
 
 ## 🧪 Tablo Yöneticileri (CRUD)
 
@@ -119,5 +143,5 @@ Projemizin 5. ile 12. haftalar arasındaki çevik (agile) geliştirme süreci a�
 - [x] **Hafta 8: Kompleks SQL Sorguları ve Analitik** (`JOIN`, `GROUP BY`, `HAVING`).
 - [x] **Hafta 9: Modüler CLI Arayüzü, Hata Yönetimi ve Güvenlik** (`main.py`, `cli/` alt menüleri, `cli/utils.py`).
 - [x] **Hafta 10: Tam CRUD (`UPDATE`, `DELETE`) ve Referans Bütünlüğü Yönetimi** (`ForeignKeyViolation` koruması).
-- [ ] **Hafta 11: Web Uygulaması Arayüzü Geliştirme** (Flask ile `backend/` entegrasyonu).
+- [x] **Hafta 11: Web Uygulaması Arayüzü Geliştirme** (Flask Blueprint mimarisi ile 7 modülün `backend/` entegrasyonu).
 - [ ] **Hafta 12: Final Raporu, Dokümantasyon, Son Testler ve Teslim.**
