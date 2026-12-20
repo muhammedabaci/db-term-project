@@ -1,3 +1,5 @@
+-- Author: Muhammed Abacı
+
 -- 1. Navaids tablosunun bağlanabilmesi için ident sütununu benzersiz (UNIQUE) yapıyoruz
 ALTER TABLE airports 
 ADD CONSTRAINT uq_airports_ident UNIQUE (ident);

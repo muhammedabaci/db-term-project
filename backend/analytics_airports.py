@@ -1,3 +1,5 @@
+# Author: Muhammed Abacı
+
 import psycopg2
 from backend.db_connection import get_connection
 
