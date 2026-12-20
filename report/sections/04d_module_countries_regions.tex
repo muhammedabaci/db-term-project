@@ -1,1 +1,111 @@
-﻿% TODO: This section will be completed by the assigned team member.
+﻿% Author: Osman Nuri Akdeniz
+\subsection{Osman Nuri Akdeniz (820230315) — \texttt{countries} and \texttt{regions} Modules}
+\label{subsec:countries-regions}
+\sloppy % allow line breaks around long \texttt{} identifiers in this section
+
+\paragraph{Owned Tables:} \texttt{countries} (249 rows, parent of \texttt{regions}, \texttt{airports}, and \texttt{navaids}) and \texttt{regions} (3,987 rows, child of \texttt{countries} via \texttt{fk\_regions\_country} defined in \texttt{sql\_scripts/02\_alter\_regions.sql}, and parent of \texttt{airports} via \texttt{fk\_airports\_region}).
+
+\paragraph{Web Endpoints and UI (\texttt{web/countries\_bp.py}, \texttt{web/regions\_bp.py}):}
+Implemented as two Blueprints under the \texttt{/countries} and \texttt{/regions} prefixes:
+\begin{itemize}
+    \item \texttt{GET /countries/}: Searches a country by its two-letter ISO code (\texttt{?code=...}) and displays its detail card.
+    \item \texttt{GET/POST /countries/add}: Inserts a new country via \texttt{insert\_country}; empty optional fields (\texttt{wikipedia\_link}, \texttt{keywords}) are stored as \texttt{NULL}.
+    \item \texttt{GET/POST /countries/<code>/edit}: Updates a country's \texttt{name} and \texttt{continent} via \texttt{update\_country}.
+    \item \texttt{POST /countries/<code>/delete}: Deletes a country strictly via \texttt{POST} (\texttt{delete\_country}) with FK protection.
+    \item \texttt{GET /regions/}: Lists all regions of a country (\texttt{?country=...}) via \texttt{get\_regions\_by\_country}, with edit and delete actions on each row.
+    \item \texttt{GET/POST /regions/add}: Inserts a new region via \texttt{insert\_region}.
+    \item \texttt{GET/POST /regions/<code>/edit}: Updates a region's \texttt{name}, \texttt{continent}, and \texttt{iso\_country} via \texttt{update\_region}.
+    \item \texttt{POST /regions/<code>/delete}: Deletes a region strictly via \texttt{POST} (\texttt{delete\_region}) with FK protection.
+    \item \texttt{GET /regions/analytics}: Runs two analytical reports (\texttt{?continent=EU\&min\_count=100}): a \texttt{regions}--\texttt{countries} \texttt{INNER JOIN} by continent and a 3-table \texttt{GROUP BY / HAVING} report of regions with many airports.
+\end{itemize}
+
+\noindent\begin{minipage}{\linewidth}
+\paragraph{CRUD SQL Queries — \texttt{countries} (\texttt{backend/countries\_manager.py}):}\mbox{}
+\begin{lstlisting}[language=SQL]
+-- READ (get_country_by_code)
+SELECT id, code, name, continent, wikipedia_link, keywords
+FROM countries
+WHERE code = %s;
+
+-- CREATE (insert_country)
+INSERT INTO countries (id, code, name, continent, wikipedia_link, keywords)
+VALUES (%s, %s, %s, %s, %s, %s);
+
+-- UPDATE (update_country)
+UPDATE countries
+SET name = %s, continent = %s
+WHERE code = %s;
+
+-- DELETE (delete_country)
+DELETE FROM countries
+WHERE code = %s;
+\end{lstlisting}
+\end{minipage}
+
+\noindent\begin{minipage}{\linewidth}
+\paragraph{CRUD SQL Queries — \texttt{regions} (\texttt{backend/regions\_manager.py}):}\mbox{}
+\begin{lstlisting}[language=SQL]
+-- READ (get_regions_by_country)
+SELECT id, code, local_code, name, continent, iso_country
+FROM regions
+WHERE iso_country = %s
+ORDER BY code;
+
+-- CREATE (insert_region)
+INSERT INTO regions (id, code, local_code, name, continent, iso_country,
+                     wikipedia_link, keywords)
+VALUES (%s, %s, %s, %s, %s, %s, %s, %s);
+
+-- UPDATE (update_region)
+UPDATE regions
+SET name = %s, continent = %s, iso_country = %s
+WHERE code = %s;
+
+-- DELETE (delete_region)
+DELETE FROM regions
+WHERE code = %s;
+\end{lstlisting}
+\end{minipage}
+
+\noindent\begin{minipage}{\linewidth}
+\paragraph{Non-Trivial Analytical Queries (\texttt{backend/analytics\_regions.py}):}\mbox{}
+\begin{lstlisting}[language=SQL]
+-- 1. INNER JOIN (get_regions_by_continent)
+SELECT r.code AS region_code, r.name AS region_name,
+       c.name AS country_name
+FROM regions r
+INNER JOIN countries c ON r.iso_country = c.code
+WHERE r.continent = %s
+ORDER BY c.name, r.name;
+
+-- 2. 3-Table JOIN with GROUP BY & HAVING (get_regions_with_many_airports)
+SELECT r.code AS region_code, r.name AS region_name,
+       c.name AS country_name, COUNT(a.id) AS total_airports
+FROM regions r
+INNER JOIN countries c ON r.iso_country = c.code
+INNER JOIN airports a ON a.iso_region = r.code
+GROUP BY r.code, r.name, c.name
+HAVING COUNT(a.id) > %s
+ORDER BY total_airports DESC, r.code;
+\end{lstlisting}
+\end{minipage}
+
+The second query groups by the unique region code (\texttt{r.code}) rather than by name, because region names are not unique: the dataset contains 248 regions named \texttt{(unassigned)}, one per country, and grouping by name alone would merge their airports into a single row. With the default threshold of 100, the report returns 132 regions (Texas leads with 3,893 airports); the continent report returns 1,093 regions for \texttt{EU}.
+
+\paragraph{Validation and Security:}
+All queries use \texttt{\%s} parameterized binding to prevent SQL Injection and release the cursor and connection in \texttt{finally} blocks. At the Flask layer, inputs are stripped and codes are uppercased, required fields are checked, IDs are validated as integers, and \texttt{min\_count} falls back to \texttt{100} for invalid input. Continent values are chosen from a fixed list matching the \texttt{chk\_countries\_continent} / \texttt{chk\_regions\_continent} constraints; a \texttt{CheckViolation} in \texttt{update\_country} is still caught and rolled back. The \texttt{code} columns are read-only in the edit forms because other tables reference them through foreign keys. Deletions are restricted to \texttt{POST}; a \texttt{ForeignKeyViolation} (e.g., deleting \texttt{TR} or \texttt{TR-34}, which are referenced by airports) triggers \texttt{conn.rollback()} and a Bootstrap \texttt{flash()} error, and successful inserts, updates, and deletes redirect to a \texttt{GET} page (PRG pattern). Region \texttt{local\_code} values are stored as \texttt{TEXT}, so leading zeros (e.g., \texttt{01}) are preserved, and the country code \texttt{NA} (Namibia) is kept as real data rather than treated as a missing value.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{images/regions_index.png}
+    \caption{Regions module: listing the regions of a country with update and delete actions.}
+    \label{fig:regions-index}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\textwidth]{images/regions_analytics.png}
+    \caption{Regions module JOIN and GROUP BY / HAVING analytics output.}
+    \label{fig:regions-analytics}
+\end{figure}
+\par\fussy

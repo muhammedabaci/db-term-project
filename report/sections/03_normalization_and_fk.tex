@@ -1,1 +1,82 @@
-﻿% TODO: This section will be completed by the assigned team member.
+﻿% Author: Osman Nuri Akdeniz
+\section{Normalization Analysis and Referential Integrity}
+\label{sec:normalization}
+\sloppy % allow line breaks around long \texttt{} identifiers in this section
+
+This section analyzes the seven tables with respect to functional dependencies (FDs) and normal forms, and then reviews how referential integrity is enforced. FDs are taken from the meaning of the OurAirports columns; every FD and count stated below was checked with SQL queries on the loaded dataset.
+
+\subsection{First and Second Normal Form}
+Every table has a single-column primary key (\texttt{id}, taken from the source CSV), and each column stores a single scalar value, so there are no repeating groups. The only borderline case is the free-text \texttt{keywords} column, which sometimes contains comma-separated terms (24 countries and 196 regions). It is stored and displayed as one descriptive string and is never queried term by term; a strict decomposition would move it into a separate keyword table.
+
+Because all primary keys consist of a single attribute, no non-key attribute can depend on only part of the primary key, so all tables satisfy 2NF with respect to their primary keys. Besides \texttt{id}, the main candidate keys are \texttt{countries.code}, \texttt{regions.code}, and \texttt{airports.ident} (declared \texttt{UNIQUE}). In \texttt{regions}, the pair (\texttt{iso\_country}, \texttt{local\_code}) is also unique in the data (0 duplicates), but it is not declared as a constraint.
+
+\subsection{Third Normal Form: Functional Dependencies and Deliberate Redundancy}
+Table~\ref{tab:fd-analysis} lists the dependencies that go beyond ``key $\rightarrow$ all attributes''.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Non-Key Functional Dependencies Found in the Schema}
+    \label{tab:fd-analysis}
+    \begin{tabular}{>{\raggedright\arraybackslash}p{3.3cm} >{\raggedright\arraybackslash}p{3.9cm} >{\raggedright\arraybackslash}p{6.6cm}}
+        \toprule
+        \textbf{Table} & \textbf{Dependency} & \textbf{Evidence and Assessment} \\
+        \midrule
+        \texttt{countries} & --- & All determinants (\texttt{id}, \texttt{code}) are keys: \textbf{BCNF}. \\
+        \texttt{regions} & \texttt{iso\_country} $\rightarrow$ \texttt{continent} & Holds for all 3,987 rows (0 regions whose continent differs from their country's). Transitive: \texttt{code} $\rightarrow$ \texttt{iso\_country} $\rightarrow$ \texttt{continent}. \\
+        \texttt{airports} & \texttt{iso\_region} $\rightarrow$ \texttt{iso\_country} & Holds for all 86,280 rows (0 mismatches with \texttt{regions.iso\_country}). Transitive. \\
+        \texttt{runways}, \texttt{airport\_\-frequencies}, \texttt{airport\_\-comments} & \texttt{airport\_ref} $\rightarrow$ \texttt{airport\_ident} & 0 mismatches with \texttt{airports.ident}. The column is a redundant copy of the parent's identifier. Transitive. \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Two attributes that look redundant turned out to be independent. \texttt{airports.continent} differs from its country's continent for 891 airports (e.g., 641 Russian airports are labeled \texttt{AS} while Russia is \texttt{EU}), and \texttt{navaids.iso\_country} differs from the country of the associated airport in 16 rows. Neither is determined by another non-key column, so they do not break 3NF.
+
+\texttt{countries} is therefore in BCNF, while \texttt{regions}, \texttt{airports}, \texttt{runways}, \texttt{airport\_frequencies}, and \texttt{airport\_comments} contain transitive dependencies inherited from the source CSV files. We kept these columns deliberately: each table is loaded 1:1 from its CSV with \texttt{COPY}, and some redundant values are used directly in queries (for example, the continent report filters on \texttt{regions.continent}). The trade-off is a possible update anomaly. Since no constraint enforces these dependencies, an \texttt{UPDATE} that changes only one side can make the copies disagree; for example, \texttt{update\_region} can set a region's continent to a value different from its country's. A fully 3NF design would drop \texttt{regions.continent}, \texttt{airports.iso\_country}, and the \texttt{airport\_ident} copies, and derive them through joins.
+
+\subsection{Foreign Keys and Referential Integrity}
+Referential integrity is enforced by eight foreign keys, added in the \texttt{sql\_scripts/02\_alter\_*.sql} scripts (Table~\ref{tab:fk-list}). Each referenced column is a primary key or is declared \texttt{UNIQUE}; \texttt{airports.ident} receives the \texttt{uq\_airports\_ident} constraint in \texttt{02\_alter\_airports.sql} so that \texttt{navaids} can reference it.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Foreign Key Constraints}
+    \label{tab:fk-list}
+    \begin{tabular}{lll}
+        \toprule
+        \textbf{Constraint} & \textbf{Child Column} & \textbf{Parent Column} \\
+        \midrule
+        \texttt{fk\_regions\_country}             & \texttt{regions.iso\_country}            & \texttt{countries.code} \\
+        \texttt{fk\_airports\_country}            & \texttt{airports.iso\_country}           & \texttt{countries.code} \\
+        \texttt{fk\_airports\_region}             & \texttt{airports.iso\_region}            & \texttt{regions.code} \\
+        \texttt{fk\_runways\_airport}             & \texttt{runways.airport\_ref}            & \texttt{airports.id} \\
+        \texttt{fk\_airport\_frequencies\_airport} & \texttt{airport\_frequencies.airport\_ref} & \texttt{airports.id} \\
+        \texttt{fk\_airport\_comments\_airport}   & \texttt{airport\_comments.airport\_ref}  & \texttt{airports.id} \\
+        \texttt{fk\_navaids\_airport}             & \texttt{navaids.associated\_airport}     & \texttt{airports.ident} \\
+        \texttt{fk\_navaids\_country}             & \texttt{navaids.iso\_country}            & \texttt{countries.code} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\paragraph{Load Order:} The Docker entrypoint runs the scripts in alphabetical order: \texttt{01\_init.sql} creates the tables, the \texttt{02\_alter\_*.sql} scripts add the constraints (\texttt{02\_alter\_airports.sql} runs before \texttt{02\_alter\_navaids.sql}, so the unique constraint exists first), and \texttt{03\_insert\_data.sql} loads the CSV files parents-first (\texttt{countries}, \texttt{regions}, \texttt{airports}, then the dependent tables). Every row is therefore checked against its parent during the initial load.
+
+\paragraph{Delete and Update Behavior:} None of the foreign keys declares \texttt{ON DELETE} or \texttt{ON UPDATE} actions, so PostgreSQL applies the default \texttt{NO ACTION} rule: deleting or re-keying a parent row that is still referenced fails with SQLSTATE \texttt{23503}. Unlike \texttt{CASCADE}, this default guarantees that a single delete can never silently remove thousands of dependent rows. The backend catches \texttt{psycopg2.errors.ForeignKeyViolation}, calls \texttt{conn.rollback()}, and the web layer shows an error message. For example, deleting country \texttt{TR} (referenced by 444 airports and by its regions) or region \texttt{TR-34} (referenced by 50 airports) is rejected. The referenced identifier columns (\texttt{countries.code}, \texttt{regions.code}, \texttt{airports.id}, \texttt{airports.ident}) are never changed by the application: the update functions do not modify them, and they are read-only in the edit forms.
+
+\medskip
+\noindent\begin{minipage}{\linewidth}
+\paragraph{Integrity Verification:} Orphan checks with anti-joins return 0 for every foreign key, for example:\mbox{}
+\begin{lstlisting}[language=SQL]
+-- Regions whose country does not exist (result: 0)
+SELECT COUNT(*)
+FROM regions r
+WHERE NOT EXISTS (SELECT 1 FROM countries c
+                  WHERE c.code = r.iso_country);
+\end{lstlisting}
+\end{minipage}
+
+Foreign key columns may contain \texttt{NULL}, which PostgreSQL does not check against the parent. This is intended for \texttt{navaids.associated\_airport}: 3,633 navaids are not linked to any airport. The columns \texttt{airports.iso\_country} and \texttt{airports.iso\_region} are nullable in the schema, but contain no \texttt{NULL} values.
+
+\paragraph{CHECK Constraints:} \texttt{chk\_countries\_continent} and \texttt{chk\_regions\_continent} restrict \texttt{continent} to the seven codes \texttt{AF, AN, AS, EU, NA, OC, SA}; a violation raises SQLSTATE \texttt{23514}, which \texttt{update\_country} handles as \texttt{CheckViolation}.
+
+\paragraph{Possible Improvements:} Some of the remaining redundancy could be made safe without changing the data. Declaring \texttt{UNIQUE (code, iso\_country)} on \texttt{regions} would allow a composite foreign key \texttt{airports(iso\_region, iso\_country)} $\rightarrow$ \texttt{regions(code, iso\_country)}, so the database itself would reject an airport whose country does not match its region. Declaring \texttt{UNIQUE (iso\_country, local\_code)} would also turn the observed candidate key of \texttt{regions} into an enforced one.
+\par\fussy
