@@ -1,3 +1,5 @@
+# Author: Osman Nuri Akdeniz
+
 import psycopg2
 from backend.db_connection import get_connection
 
