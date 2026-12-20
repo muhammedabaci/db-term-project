@@ -1,3 +1,5 @@
+# Author: Muhammed Abacı
+
 """CLI arayüzü için ortak girdi doğrulama ve ekran formatlama araçları."""
 
 

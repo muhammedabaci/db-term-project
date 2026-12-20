@@ -1,0 +1,43 @@
+% Author: Muhammed Abacı
+\section{Dataset, Problem Statement, and System Architecture}
+\label{sec:intro}
+
+\subsection{Dataset and Application Scope}
+This project uses the open-source \textbf{OurAirports} dataset (\url{https://ourairports.com/data/}), which consists of 7 relational CSV tables covering airports, runways, navigation aids (VOR/NDB), countries, regions, airport radio frequencies, and user comments worldwide.
+
+The web application enables aviation researchers, flight planners, and data analysts to search, insert, update, delete (CRUD), and run multi-table analytical reports on this dataset while strictly enforcing referential integrity at the database level.
+
+\begin{table}[H]
+    \centering
+    \caption{Row Counts of the 7 Tables in PostgreSQL (\texttt{COUNT(*)})}
+    \label{tab:row-counts}
+    \begin{tabular}{llr}
+        \toprule
+        \textbf{Table Name} & \textbf{Owner} & \textbf{Row Count} \\
+        \midrule
+        \texttt{airports}             & Muhammed Abacı      & 86,280 \\
+        \texttt{runways}              & Said Sezer          & 48,363 \\
+        \texttt{navaids}              & Muhammed Sait Alçın & 11,008 \\
+        \texttt{countries}            & Osman Nuri Akdeniz  & 249 \\
+        \texttt{regions}              & Osman Nuri Akdeniz  & 3,987 \\
+        \texttt{airport\_frequencies} & Umut Şener          & 30,388 \\
+        \texttt{airport\_comments}    & Umut Şener          & 16,436 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Technology Stack and Layered Architecture}
+The system is designed with strict \textbf{Separation of Concerns} and built \textbf{without an ORM}, using direct parameterized SQL queries:
+
+\begin{itemize}
+    \item \textbf{DBMS:} \textbf{PostgreSQL 15} running in Docker (\texttt{docker-compose.yml}, Port \texttt{54321:5432}). Schema creation, constraints (\texttt{PK/FK/UNIQUE/CHECK}), and CSV ingestion are automated via \texttt{sql\_scripts/}.
+    \item \textbf{Database Driver \& Backend (\texttt{backend/}):} Python 3 and \texttt{psycopg2-binary}. Each table has a dedicated CRUD manager (\texttt{*\_manager.py}) and analytical module (\texttt{analytics\_*.py}). All SQL queries live exclusively in this layer with \texttt{\%s} parameter binding, \texttt{COMMIT/ROLLBACK} transaction safety, and \texttt{finally} resource cleanup.
+    \item \textbf{Web Frontend (\texttt{web/} and \texttt{templates/}):} \textbf{Flask} (modular Blueprint architecture) and \textbf{Bootstrap 5} (Jinja2 template inheritance). Neither the web layer nor the alternative CLI (\texttt{cli/}) contains raw SQL or \texttt{psycopg2} calls.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{images/dashboard_home.png}
+    \caption{Aviation Database Management System web dashboard.}
+    \label{fig:dashboard-home}
+\end{figure}

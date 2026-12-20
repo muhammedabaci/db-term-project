@@ -1,3 +1,5 @@
+-- Author: Muhammed Abacı
+
 -- 1. En bağımsız tablo: Ülkeler
 COPY countries FROM '/csv_data/countries.csv' DELIMITER ',' CSV HEADER;
 
