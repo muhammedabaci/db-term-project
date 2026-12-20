@@ -1,0 +1,92 @@
+% Author: Muhammed Abacı
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+
+% Common style for SQL and Python code blocks
+\lstset{
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{blue!70!black}\bfseries,
+    commentstyle=\color{green!45!black}\itshape,
+    stringstyle=\color{red!60!black},
+    backgroundcolor=\color{gray!8},
+    frame=single,
+    rulecolor=\color{gray!40},
+    breaklines=true,
+    showstringspaces=false,
+    tabsize=4,
+    inputencoding=utf8,
+    extendedchars=true
+}
+
+\begin{document}
+
+% --- TITLE PAGE ---
+\begin{titlepage}
+    \centering
+    \vspace*{1.2cm}
+    {\Large \textbf{ISTANBUL TECHNICAL UNIVERSITY}}\\[0.3cm]
+    {\large Department of Computer Engineering}\\[0.2cm]
+    {\large Database Systems — Term Project Final Report}\\[1.5cm]
+
+    \rule{\linewidth}{0.6mm}\\[0.5cm]
+    {\LARGE \textbf{Group 5: Aviation Database Management System}}\\[0.25cm]
+    {\large \textit{Relational Data Management and Analytics on the OurAirports Dataset with PostgreSQL and Flask Blueprints}}\\[0.4cm]
+    \rule{\linewidth}{0.6mm}\\[1.5cm]
+
+    \textbf{Project Team}\\[0.4cm]
+    \begin{tabular}{ll}
+        \toprule
+        \textbf{Student ID} & \textbf{Full Name} \\
+        \midrule
+        820240705 & Muhammed Abacı \\
+        820230307 & Said Sezer \\
+        820220712 & Muhammed Sait Alçın \\
+        820230315 & Osman Nuri Akdeniz \\
+        820220317 & Umut Şener \\
+        \bottomrule
+    \end{tabular}
+
+    \vspace{1.2cm}
+    \textbf{GitHub Repository:}\\
+    \url{https://github.com/muhammedabaci/db-term-project}
+
+    \vfill
+    {\large December 2026}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% --- SECTIONS ---
+\input{sections/01_intro_and_architecture}
+\input{sections/02_database_design}
+\input{sections/03_normalization_and_fk}
+
+\section{Member Contributions and Web Application Modules}
+\label{sec:modules}
+This section presents each team member's owned tables, the actual SQL queries for CRUD operations, non-trivial analytical queries (\texttt{JOIN}, \texttt{GROUP BY / HAVING}), web interface screenshots, and input validation/security measures.
+
+\input{sections/04a_module_airports}
+\input{sections/04b_module_runways}
+\input{sections/04c_module_navaids}
+\input{sections/04d_module_countries_regions}
+\input{sections/04e_module_frequencies_comments}
+
+\input{sections/05_security_and_prg}
+\input{sections/06_testing_and_demo}
+\input{sections/07_conclusion}
+
+\end{document}

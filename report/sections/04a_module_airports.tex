@@ -1,0 +1,76 @@
+% Author: Muhammed Abacı
+\subsection{Muhammed Abacı (820240705) — \texttt{airports} Module}
+\label{subsec:airports}
+
+\paragraph{Owned Table:} \texttt{airports} (central entity in the ER diagram, referencing \texttt{countries} and \texttt{regions} via foreign keys).
+
+\paragraph{Web Endpoints and UI (\texttt{web/airports\_bp.py}):}
+Implemented under the \texttt{/airports} Blueprint prefix:
+\begin{itemize}
+    \item \texttt{GET /airports/}: Searches an airport by ICAO/IATA \texttt{ident} code (\texttt{?ident=...}) and displays its detail card.
+    \item \texttt{GET/POST /airports/add}: Inserts a new airport record via \texttt{insert\_basic\_airport}.
+    \item \texttt{GET/POST /airports/<ident>/edit}: Updates an existing airport's \texttt{name}, \texttt{type}, and \texttt{iso\_country} via \texttt{update\_airport}.
+    \item \texttt{POST /airports/<ident>/delete}: Deletes an airport strictly via \texttt{POST} (\texttt{delete\_airport}) with FK protection.
+    \item \texttt{GET /airports/analytics}: Runs two analytical reports (\texttt{?ident=...\&min\_count=50}): a 3-table \texttt{INNER JOIN} location lookup and a \texttt{GROUP BY / HAVING} country density report.
+\end{itemize}
+
+\noindent\begin{minipage}{\linewidth}
+\paragraph{CRUD SQL Queries (\texttt{backend/airports\_manager.py}):}\mbox{}
+\begin{lstlisting}[language=SQL]
+-- READ (get_airport_by_ident)
+SELECT id, ident, name, type, iso_country
+FROM airports
+WHERE ident = %s;
+
+-- CREATE (insert_basic_airport)
+INSERT INTO airports (id, ident, name, type, iso_country)
+VALUES (%s, %s, %s, %s, %s);
+
+-- UPDATE (update_airport)
+UPDATE airports
+SET name = %s, type = %s, iso_country = %s
+WHERE ident = %s;
+
+-- DELETE (delete_airport)
+DELETE FROM airports
+WHERE ident = %s;
+\end{lstlisting}
+\end{minipage}
+
+\noindent\begin{minipage}{\linewidth}
+\paragraph{Non-Trivial Analytical Queries (\texttt{backend/analytics\_airports.py}):}\mbox{}
+\begin{lstlisting}[language=SQL]
+-- 1. 3-Table INNER JOIN (get_airport_location_details)
+SELECT a.name AS airport_name, a.type AS airport_type,
+       c.name AS country_name, r.name AS region_name
+FROM airports a
+INNER JOIN countries c ON a.iso_country = c.code
+INNER JOIN regions r ON a.iso_region = r.code
+WHERE a.ident = %s;
+
+-- 2. GROUP BY & HAVING (get_countries_with_many_airports)
+SELECT c.name AS country_name, COUNT(a.id) AS total_airports
+FROM countries c
+INNER JOIN airports a ON c.code = a.iso_country
+GROUP BY c.name
+HAVING COUNT(a.id) > %s
+ORDER BY total_airports DESC;
+\end{lstlisting}
+\end{minipage}
+
+\paragraph{Validation and Security:}
+All queries use \texttt{\%s} parameterized binding to prevent SQL Injection and release resources in \texttt{finally} blocks. At the Flask layer, inputs are stripped/uppercased, required fields are checked, and numeric parameters (\texttt{airport\_id}, \texttt{min\_count}) are validated as integers (falling back to \texttt{50} for invalid thresholds). Deletions are restricted to \texttt{POST}; \texttt{ForeignKeyViolation} on update/delete triggers \texttt{conn.rollback()} and surfaces a Bootstrap \texttt{flash()} alert via the PRG (Post-Redirect-Get) pattern.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{images/airports_index.png}
+    \caption{Airports module search, detail card, and CRUD interface.}
+    \label{fig:airports-index}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{images/airports_analytics.png}
+    \caption{Airports module JOIN and GROUP BY / HAVING analytics output.}
+    \label{fig:airports-analytics}
+\end{figure}

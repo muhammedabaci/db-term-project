@@ -1,0 +1,25 @@
+% Author: Muhammed Abacı
+\section{Conclusion, Future Work, and Contribution Summary}
+\label{sec:conclusion}
+
+\subsection{Lessons Learned and Future Work}
+Through this project, the team gained hands-on experience in relational schema design, enforcing referential integrity (\texttt{FK/CHECK}) at the database level, writing parameterized SQL without an ORM, and collaborating on a 5-person codebase using Git Flow and Pull Request reviews. Future improvements could include role-based authentication, interactive map visualization (Leaflet), and server-side pagination for large result sets.
+
+\subsection{Team Contribution Summary}
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Team Members, Owned Tables, Tasks, and Approximate Share}
+    \label{tab:contributions}
+    \begin{tabular}{l >{\raggedright\arraybackslash}p{3.8cm} >{\raggedright\arraybackslash}p{5.6cm} r}
+        \toprule
+        \textbf{Member} & \textbf{Owned Tables} & \textbf{Key Responsibilities} & \textbf{Share} \\
+        \midrule
+        Muhammed Abacı      & \texttt{airports} & Team lead, architecture, Flask base, report assembly & 20\% \\
+        Said Sezer          & \texttt{runways} & Clean Docker setup verification, CRUD/FK testing \& live demo & 20\% \\
+        Muhammed Sait Alçın & \texttt{navaids} & ER diagram, relational schema, constraints & 20\% \\
+        Osman Nuri Akdeniz  & \texttt{countries}, \texttt{regions} & 3NF normalization, FK/CHECK analysis & 20\% \\
+        Umut Şener          & \texttt{airport\_frequencies}, \texttt{airport\_comments} & Security (SQLi, XSS, POST-only, PRG) \& validation & 20\% \\
+        \bottomrule
+    \end{tabular}
+\end{table}
