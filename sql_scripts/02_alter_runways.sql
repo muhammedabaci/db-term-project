@@ -1,3 +1,5 @@
+-- Author: Said Sezer
+
 -- runways tablosu için
 ALTER TABLE runways
 ADD CONSTRAINT fk_runways_airport
