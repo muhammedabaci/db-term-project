@@ -1,3 +1,4 @@
+# Author: Muhammed Sait Alçın
 """Analytical queries for navigation aids (navaids)."""
 
 from backend.db_connection import get_connection

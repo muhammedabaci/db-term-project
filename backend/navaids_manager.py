@@ -1,3 +1,4 @@
+# Author: Muhammed Sait Alçın
 """Database operations for the navaids table."""
 
 import psycopg2

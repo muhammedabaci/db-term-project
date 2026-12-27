@@ -1,3 +1,4 @@
+# Author: Muhammed Sait Alçın
 """CLI submenu for navaid CRUD operations and analytical reports."""
 
 from backend.analytics_navaids import (
