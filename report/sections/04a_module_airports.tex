@@ -2,17 +2,20 @@
 \subsection{Muhammed Abacı (820240705) — \texttt{airports} Module}
 \label{subsec:airports}
 
-\paragraph{Owned Table:} \texttt{airports} (central entity in the ER diagram, referencing \texttt{countries} and \texttt{regions} via foreign keys).
+\paragraph{Owned Table:} \texttt{airports}. This table references \texttt{countries} and \texttt{regions}, and four tables reference it: \texttt{runways}, \texttt{navaids}, \texttt{airport\_comments}, and \texttt{airport\_frequencies}. Three of them use the numeric \texttt{id}, but \texttt{navaids} stores the airport code, so \texttt{ident} needed a \texttt{UNIQUE} constraint before that foreign key could be created.
 
 \paragraph{Web Endpoints and UI (\texttt{web/airports\_bp.py}):}
-Implemented under the \texttt{/airports} Blueprint prefix:
+All routes are under the \texttt{/airports} prefix.
 \begin{itemize}
-    \item \texttt{GET /airports/}: Searches an airport by ICAO/IATA \texttt{ident} code (\texttt{?ident=...}) and displays its detail card.
-    \item \texttt{GET/POST /airports/add}: Inserts a new airport record via \texttt{insert\_basic\_airport}.
-    \item \texttt{GET/POST /airports/<ident>/edit}: Updates an existing airport's \texttt{name}, \texttt{type}, and \texttt{iso\_country} via \texttt{update\_airport}.
-    \item \texttt{POST /airports/<ident>/delete}: Deletes an airport strictly via \texttt{POST} (\texttt{delete\_airport}) with FK protection.
-    \item \texttt{GET /airports/analytics}: Runs two analytical reports (\texttt{?ident=...\&min\_count=50}): a 3-table \texttt{INNER JOIN} location lookup and a \texttt{GROUP BY / HAVING} country density report.
+    \sloppy
+    \item \texttt{GET /airports/}: looks up one airport by its \texttt{ident} code (\texttt{?ident=LTFM}) and shows its record (Figure~\ref{fig:airports-index}).
+    \item \texttt{GET/POST /airports/add}: adds an airport through \texttt{insert\_basic\_airport}.
+    \item \texttt{GET/POST /airports/<ident>/edit}: changes \texttt{name}, \texttt{type}, and \texttt{iso\_country} through \texttt{update\_airport}. The \texttt{id} and \texttt{ident} fields are shown but cannot be edited, because other tables refer to them.
+    \item \texttt{POST /airports/<ident>/delete}: deletes an airport through \texttt{delete\_airport}. A \texttt{GET} request to this address returns 405, so following a link cannot delete a record.
+    \item \texttt{GET /airports/analytics}: shows the two reports described below. The airport code and the threshold come from the query string (\texttt{ident} and \texttt{min\_count}).
 \end{itemize}
+
+The search uses \texttt{ident}, which is the ICAO code for large airports such as \texttt{LTFM} but often a local code for small ones. It does not search the separate \texttt{iata\_code} column, so typing \texttt{IST} does not find İstanbul Airport.
 
 \noindent\begin{minipage}{\linewidth}
 \paragraph{CRUD SQL Queries (\texttt{backend/airports\_manager.py}):}\mbox{}
@@ -58,19 +61,25 @@ ORDER BY total_airports DESC;
 \end{lstlisting}
 \end{minipage}
 
+The first query returns the country and region names for one airport; for \texttt{LTFM} these are Turkey and İstanbul Province. The second lists countries with more airports than a given threshold. With the default of 50 it returns 109 countries, led by the United States (32,695), Brazil (8,113), and Japan (3,747). The threshold has to be in \texttt{HAVING} because the count does not exist until the rows have been grouped.
+
+The add form does not ask for a region, so \texttt{iso\_region} is \texttt{NULL} for airports created through the application. These airports can be found by search, but the first report skips them because an \texttt{INNER JOIN} drops rows without a match. Adding a region field to the form, or using a \texttt{LEFT JOIN}, would fix this.
+
 \paragraph{Validation and Security:}
-All queries use \texttt{\%s} parameterized binding to prevent SQL Injection and release resources in \texttt{finally} blocks. At the Flask layer, inputs are stripped/uppercased, required fields are checked, and numeric parameters (\texttt{airport\_id}, \texttt{min\_count}) are validated as integers (falling back to \texttt{50} for invalid thresholds). Deletions are restricted to \texttt{POST}; \texttt{ForeignKeyViolation} on update/delete triggers \texttt{conn.rollback()} and surfaces a Bootstrap \texttt{flash()} alert via the PRG (Post-Redirect-Get) pattern.
+User input never becomes part of the SQL text; it is always passed as a \texttt{\%s} parameter. Before calling the backend, the add and edit routes trim the input, convert codes to uppercase, and reject empty fields. \texttt{airport\_id} must be an integer, and an invalid \texttt{min\_count} is replaced by 50 with a warning.
+
+The database makes the final check. Deleting \texttt{LTFM}, for example, raises \texttt{ForeignKeyViolation} because runways, frequencies, and comments still point to it. The backend rolls the transaction back, and the user sees an error message instead of a server error. An update with a country code that does not exist is stopped in the same way. Successful writes, and all delete requests, end with a redirect (Post-Redirect-Get), so refreshing the page does not repeat them. If an add or edit fails, the form is shown again with the message.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.92\textwidth]{images/airports_index.png}
-    \caption{Airports module search, detail card, and CRUD interface.}
+    \caption{Search result for \texttt{LTFM}, with the update and delete buttons.}
     \label{fig:airports-index}
 \end{figure}
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.92\textwidth]{images/airports_analytics.png}
-    \caption{Airports module JOIN and GROUP BY / HAVING analytics output.}
+    \caption{Location report for \texttt{LTFM} and the start of the country report with the default threshold of 50.}
     \label{fig:airports-analytics}
 \end{figure}

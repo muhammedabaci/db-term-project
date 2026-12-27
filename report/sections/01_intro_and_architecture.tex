@@ -3,9 +3,9 @@
 \label{sec:intro}
 
 \subsection{Dataset and Application Scope}
-This project uses the open-source \textbf{OurAirports} dataset (\url{https://ourairports.com/data/}), which consists of 7 relational CSV tables covering airports, runways, navigation aids (VOR/NDB), countries, regions, airport radio frequencies, and user comments worldwide.
+We used the open \textbf{OurAirports} dataset (\url{https://ourairports.com/data/}). It comes as seven CSV files: airports, runways, navigation aids (VOR/NDB and similar), countries, regions, airport radio frequencies, and user comments. Each file became one PostgreSQL table, and Table~\ref{tab:row-counts} lists their sizes after loading.
 
-The web application enables aviation researchers, flight planners, and data analysts to search, insert, update, delete (CRUD), and run multi-table analytical reports on this dataset while strictly enforcing referential integrity at the database level.
+The web application lets a user search, add, update, and delete records in these tables and run reports that join several of them. The tables depend on each other heavily. İstanbul Airport (\texttt{LTFM}) alone is referenced by 6 runways, 3 frequencies, and 7 comments, so deleting it carelessly would leave 16 orphaned rows. We therefore leave this check to foreign keys in the database rather than to the application code.
 
 \begin{table}[H]
     \centering
@@ -27,17 +27,20 @@ The web application enables aviation researchers, flight planners, and data anal
 \end{table}
 
 \subsection{Technology Stack and Layered Architecture}
-The system is designed with strict \textbf{Separation of Concerns} and built \textbf{without an ORM}, using direct parameterized SQL queries:
+The code is split into a database layer and two interfaces that call it. The course did not allow an ORM, so every query is written in plain SQL.
 
 \begin{itemize}
-    \item \textbf{DBMS:} \textbf{PostgreSQL 15} running in Docker (\texttt{docker-compose.yml}, Port \texttt{54321:5432}). Schema creation, constraints (\texttt{PK/FK/UNIQUE/CHECK}), and CSV ingestion are automated via \texttt{sql\_scripts/}.
-    \item \textbf{Database Driver \& Backend (\texttt{backend/}):} Python 3 and \texttt{psycopg2-binary}. Each table has a dedicated CRUD manager (\texttt{*\_manager.py}) and analytical module (\texttt{analytics\_*.py}). All SQL queries live exclusively in this layer with \texttt{\%s} parameter binding, \texttt{COMMIT/ROLLBACK} transaction safety, and \texttt{finally} resource cleanup.
-    \item \textbf{Web Frontend (\texttt{web/} and \texttt{templates/}):} \textbf{Flask} (modular Blueprint architecture) and \textbf{Bootstrap 5} (Jinja2 template inheritance). Neither the web layer nor the alternative CLI (\texttt{cli/}) contains raw SQL or \texttt{psycopg2} calls.
+    \sloppy
+    \item \textbf{Database:} PostgreSQL 15 runs in Docker (\texttt{docker-compose.yml}, port mapping \texttt{54321:5432}). On the first start, the scripts in \texttt{sql\_scripts/} run in filename order: \texttt{01} creates the tables, \texttt{02} adds the foreign keys, and \texttt{03} loads the CSV files. Since the constraints exist before the data arrives, the load order matters: countries first, then regions, airports, and the tables that reference airports.
+    \item \textbf{Backend (\texttt{backend/}):} Python 3 with \texttt{psycopg2-binary}. Every table has a CRUD manager (\texttt{*\_manager.py}); airports, runways, navaids, regions, and frequencies also have an analytics module (\texttt{analytics\_*.py}). All SQL is in this layer. Values are passed through \texttt{\%s} placeholders, failed writes are rolled back, and connections are closed in \texttt{finally} blocks.
+    \item \textbf{Web interface (\texttt{web/} and \texttt{templates/}):} Flask with one Blueprint per table, and Jinja2 templates that extend a common Bootstrap 5 base page.
 \end{itemize}
+
+There is also a command-line interface (\texttt{cli/}) that calls the same backend functions. Neither interface contains SQL or imports \texttt{psycopg2}, so a query only has to be changed in one place.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.92\textwidth]{images/dashboard_home.png}
-    \caption{Aviation Database Management System web dashboard.}
+    \caption{Home page of the web application, showing the module cards.}
     \label{fig:dashboard-home}
 \end{figure}
