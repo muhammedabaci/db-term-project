@@ -1,3 +1,4 @@
+# Author: Umut Şener
 from backend.db_connection import get_connection
 
 

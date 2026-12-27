@@ -1,1 +1,105 @@
-﻿% TODO: This section will be completed by the assigned team member.
+% Author: Umut Şener
+\begingroup
+\emergencystretch=3em
+\subsection{Umut Şener (820220317)}
+
+\subsubsection*{Modules: \texttt{airport\_frequencies} and \texttt{airport\_comments}}
+
+The tables we cover in this part are airport\_frequencies and airport\_comments tables. There are some airports that has abundant data and some that has little, just like how it would be for big and small airports in real world. They can be joined to the other tables via airports(id). Both these tables' primal keys aren't referenced in any other table so deleting a row from these tables are easy, which helps because reviews and frequencies can change quite often.
+
+\subsubsection*{Web Endpoints and UI (\texttt{web/frequencies\_bp.py}, \texttt{web/comments\_bp.py})}
+
+The blue prints for both are the same except that the frequencies have an extra analytics page:
+
+\begin{itemize}
+    \item \texttt{GET /frequencies/} and \texttt{GET /comments/}: This shows all the rows for one airport based on the number id (in the query string), e.g. \texttt{?airport\_ref=3471} (see Figure~\ref{fig:frequencies_list}).
+    \item \texttt{GET/POST /frequencies/add} and \texttt{/comments/add}: This opens up the form and adds the new row when posted.
+    \item \texttt{GET/POST /frequencies/airport/<airport\_ref>/<freq\_id>/edit} (same for \texttt{/comments/}): This updates the record. The Id's are read only here and can't be changed.
+    \item \texttt{POST /frequencies/<freq\_id>/delete} (same for \texttt{/comments/}): This deletes the selected row. GETting this url returns a \texttt{405} error.
+    \item \texttt{GET /frequencies/analytics}: This runs the 2 frequency reports based on the \texttt{freq\_type} and \texttt{min\_count} in the query string (see Figure~\ref{fig:frequencies_analytics}).
+\end{itemize}
+
+\subsubsection*{SQL Queries (\texttt{backend/airport\_frequencies\_manager.py}, \texttt{backend/analytics\_frequencies.py})}
+
+\noindent\begin{minipage}{\linewidth}
+\textbf{READ (\texttt{get\_frequencies\_by\_airport})}
+\begin{lstlisting}[language=SQL]
+SELECT id, airport_ref, airport_ident, type, description, frequency_mhz
+FROM airport_frequencies
+WHERE airport_ref = %s
+ORDER BY type;
+\end{lstlisting}
+\end{minipage}
+
+
+\noindent\begin{minipage}{\linewidth}
+\textbf{CREATE (\texttt{insert\_frequency})}
+\begin{lstlisting}[language=SQL]
+INSERT INTO airport_frequencies
+    (id, airport_ref, airport_ident, type, description, frequency_mhz)
+VALUES (%s, %s, %s, %s, %s, %s);
+\end{lstlisting}
+\end{minipage}
+
+
+\noindent\begin{minipage}{\linewidth}
+\textbf{UPDATE (\texttt{update\_frequency}) and DELETE (\texttt{delete\_frequency})}
+\begin{lstlisting}[language=SQL]
+UPDATE airport_frequencies
+SET airport_ref = %s, airport_ident = %s, type = %s,
+    description = %s, frequency_mhz = %s
+WHERE id = %s;
+
+DELETE FROM airport_frequencies WHERE id = %s;
+\end{lstlisting}
+\end{minipage}
+
+
+\noindent\begin{minipage}{\linewidth}
+\textbf{1. 3-Table JOIN (\texttt{get\_airports\_by\_frequency\_type})}
+\begin{lstlisting}[language=SQL]
+SELECT a.name AS airport_name, f.frequency_mhz, c.name AS country_name
+FROM airport_frequencies f
+JOIN airports a ON f.airport_ref = a.id
+JOIN countries c ON a.iso_country = c.code
+WHERE f.type = %s
+ORDER BY c.name, a.name
+LIMIT %s;
+\end{lstlisting}
+\end{minipage}
+
+
+\noindent\begin{minipage}{\linewidth}
+\textbf{2. GROUP BY \& HAVING (\texttt{get\_frequency\_types\_over\_threshold})}
+\begin{lstlisting}[language=SQL]
+SELECT type, COUNT(*) AS total
+FROM airport_frequencies
+GROUP BY type
+HAVING COUNT(*) > %s
+ORDER BY total DESC;
+\end{lstlisting}
+\end{minipage}
+
+
+We were using the same four CRUD queries by changing the column names for the airport\_comments. In the first report, there are three tables joined together. The reason is all the requested datas are being held in three different tables, airport\_frequencies holding the airport ID, airports table holding the short country code... So to get the expected report, airport\_frequencies needs to be joined with airports and both with countries. And in the second report, there were 16 frequency types which are above 500, highest of them being TWR(3430), CTAF(3251) and UNIC(2938). This required threshold was put inside HAVING instead of WHERE because the counts don't exist until the PostgreSQL finishes grouping the rows.
+
+\subsubsection*{Validation, Security, and Current Limitations}
+
+Validation and security is held with these: Every value is being passed with \%s. Inputs are being trimmed. Code fields are getting uppercased. Empty field are rejected. ID's are limited to positive integers. Frequency values are limited to 0-9999.999 to fit inside the type we hold which is NUMERIC(7,3).
+The limitations, lacks, are: Search is only possible with numeric airport ID. On edit page, route loads 20-200 of the rows because there is not a single row get-by-ID. airport\_ident is just a text and is not being compared to airport\_ref.
+
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.75\textwidth]{images/frequencies_index.png}
+    \caption{Frequencies for airport 3471 (KCVG) with edit and delete buttons.}
+    \label{fig:frequencies_list}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.42\textwidth]{images/frequencies_analytics.png}
+    \caption{Analytics page: \texttt{DEL} frequencies joined with airports and countries (top), and frequency types over the default threshold of 500 (bottom).}
+    \label{fig:frequencies_analytics}
+\end{figure}
+\endgroup

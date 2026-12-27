@@ -1,3 +1,4 @@
+# Author: Umut Şener
 import psycopg2
 from backend.db_connection import get_connection
 

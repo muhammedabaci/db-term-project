@@ -1,3 +1,4 @@
+# Author: Umut Şener
 """Havalimanı Frekansları (airport_frequencies) CRUD ve analitik raporları için CLI alt menüsü."""
 
 import math
