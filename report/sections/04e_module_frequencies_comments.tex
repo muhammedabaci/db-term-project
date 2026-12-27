@@ -12,7 +12,7 @@ The tables we cover in this part are airport\_frequencies and airport\_comments 
 The blue prints for both are the same except that the frequencies have an extra analytics page:
 
 \begin{itemize}
-    \item \texttt{GET /frequencies/} and \texttt{GET /comments/}: This shows the rows for one airport based on the number id (in the query string), e.g. \texttt{?airport\_ref=3471} (see Figure~\ref{fig:frequencies_list}). Frequencies are all shown, but for comments only the latest 20 are shown by default and \texttt{limit} can raise this up to 200.
+    \item \texttt{GET /frequencies/} and \texttt{GET /comments/}: This shows the rows for one airport based on the number id (in the query string), e.g. \texttt{?airport\_ref=3471} (see Figure~\ref{fig:frequencies_list}). For comments, it shows the latest 20 by default and 200 at most.
     \item \texttt{GET/POST /frequencies/add} and \texttt{/comments/add}: This opens up the form and adds the new row when posted.
     \item \texttt{GET/POST /frequencies/airport/<airport\_ref>/<freq\_id>/edit} (same for \texttt{/comments/}): This updates the record. The Id's are read only here and can't be changed.
     \item \texttt{POST /frequencies/<freq\_id>/delete} (same for \texttt{/comments/}): This deletes the selected row. GETting this url returns a \texttt{405} error.
@@ -56,6 +56,31 @@ DELETE FROM airport_frequencies WHERE id = %s;
 
 
 \noindent\begin{minipage}{\linewidth}
+\textbf{CRUD for comments (\texttt{backend/airport\_comments\_manager.py})}
+\begin{lstlisting}[language=SQL]
+SELECT id, thread_ref, airport_ref, airport_ident,
+       comment_date, member_nickname, subject, body
+FROM airport_comments
+WHERE airport_ref = %s
+ORDER BY comment_date DESC
+LIMIT %s;
+
+INSERT INTO airport_comments
+    (id, thread_ref, airport_ref, airport_ident,
+     comment_date, member_nickname, subject, body)
+VALUES (%s, %s, %s, %s, NOW(), %s, %s, %s);
+
+UPDATE airport_comments
+SET thread_ref = %s, airport_ref = %s, airport_ident = %s,
+    member_nickname = %s, subject = %s, body = %s
+WHERE id = %s;
+
+DELETE FROM airport_comments WHERE id = %s;
+\end{lstlisting}
+\end{minipage}
+
+
+\noindent\begin{minipage}{\linewidth}
 \textbf{1. 3-Table JOIN (\texttt{get\_airports\_by\_frequency\_type})}
 \begin{lstlisting}[language=SQL]
 SELECT a.name AS airport_name, f.frequency_mhz, c.name AS country_name
@@ -81,41 +106,12 @@ ORDER BY total DESC;
 \end{minipage}
 
 
-For the airport\_comments we were using the same kind of four CRUD queries, but they are not exactly the same (\texttt{backend/airport\_comments\_manager.py}). READ is sorted by date and has a limit, CREATE writes the date with NOW(), and UPDATE doesn't touch the date:
-
-\noindent\begin{minipage}{\linewidth}
-\begin{lstlisting}[language=SQL]
--- READ (get_comments_by_airport)
-SELECT id, thread_ref, airport_ref, airport_ident,
-       comment_date, member_nickname, subject, body
-FROM airport_comments
-WHERE airport_ref = %s
-ORDER BY comment_date DESC
-LIMIT %s;
-
--- CREATE (insert_comment)
-INSERT INTO airport_comments
-    (id, thread_ref, airport_ref, airport_ident,
-     comment_date, member_nickname, subject, body)
-VALUES (%s, %s, %s, %s, NOW(), %s, %s, %s);
-
--- UPDATE (update_comment)
-UPDATE airport_comments
-SET thread_ref = %s, airport_ref = %s, airport_ident = %s,
-    member_nickname = %s, subject = %s, body = %s
-WHERE id = %s;
-
--- DELETE (delete_comment)
-DELETE FROM airport_comments WHERE id = %s;
-\end{lstlisting}
-\end{minipage}
-
-In the first report, there are three tables joined together. The reason is all the requested datas are being held in three different tables, airport\_frequencies holding the airport ID, airports table holding the short country code... So to get the expected report, airport\_frequencies needs to be joined with airports and both with countries. And in the second report, there were 16 frequency types which are above 500, highest of them being TWR(3430), CTAF(3251) and UNIC(2938). This required threshold was put inside HAVING instead of WHERE because the counts don't exist until the PostgreSQL finishes grouping the rows.
+We were using the same four CRUD queries by changing the column names for the airport\_comments, only the comments are also sorted by date with a limit and the date is written with NOW(). In the first report, there are three tables joined together. The reason is all the requested datas are being held in three different tables, airport\_frequencies holding the airport ID, airports table holding the short country code... So to get the expected report, airport\_frequencies needs to be joined with airports and both with countries. And in the second report, there were 16 frequency types which are above 500, highest of them being TWR(3430), CTAF(3251) and UNIC(2938). This required threshold was put inside HAVING instead of WHERE because the counts don't exist until the PostgreSQL finishes grouping the rows.
 
 \subsubsection*{Validation, Security, and Current Limitations}
 
 Validation and security is held with these: Every value is being passed with \%s. Inputs are being trimmed. Code fields are getting uppercased. Empty field are rejected. ID's are limited to positive integers. Frequency values are limited to 0-9999.999 to fit inside the type we hold which is NUMERIC(7,3).
-The limitations, lacks, are: Search is only possible with numeric airport ID. On edit page, route loads all the frequencies of the airport (for comments, up to 100,000 rows) because there is not a single row get-by-ID. airport\_ident is just a text and is not being compared to airport\_ref.
+The limitations, lacks, are: Search is only possible with numeric airport ID. On edit page, route loads all the rows of the airport (up to 100,000 for comments) because there is not a single row get-by-ID. airport\_ident is just a text and is not being compared to airport\_ref.
 
 
 \begin{figure}[htbp]

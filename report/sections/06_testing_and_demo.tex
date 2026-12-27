@@ -53,8 +53,8 @@ We tested the application at three levels: the \texttt{\_\_main\_\_} CRUD/FK scr
         \texttt{fk\_\-airports\_\-country} rejected \texttt{XX}; \texttt{ForeignKeyViolation} blocked deleting \texttt{LTFM}; unreferenced \texttt{TEST-01} deleted. \\
         \midrule
         Other 5 managers (\texttt{countries}, \texttt{regions}, \texttt{navaids}, \texttt{frequencies}, \texttt{comments}) &
-        Ran \texttt{python -m backend.<module>} for each manager: insert, update, missing-row checks, and cleanup; invalid FK update (invalid continent for \texttt{countries}); parent delete block (\texttt{countries} and \texttt{regions} only). &
-        All 5 passed: deleting referenced \texttt{TR} and \texttt{TR-34} failed as expected; bad FKs and the \texttt{CHECK} violation rolled back; test rows cleaned up. \\
+        Ran \texttt{python -m backend.<module>} for each manager: insert, update, invalid FK update (invalid continent for \texttt{countries}), parent delete block (only \texttt{countries} and \texttt{regions}), missing-row checks, and cleanup. &
+        All 5 passed: deleting referenced \texttt{TR} and \texttt{TR-34} failed as expected; bad FKs and the bad continent rolled back; test rows cleaned up. \\
         \midrule
         \texttt{tests/test\_\-analytics\_\-runways.py} &
         7 \texttt{unittest} cases: mocked DB errors and connection close, SQLi payload binding (\texttt{"0; DROP TABLE runways; -{}-"}), and \texttt{RUN\_DB\_TESTS=1} PostgreSQL \texttt{TEMP TABLE} tests. &
