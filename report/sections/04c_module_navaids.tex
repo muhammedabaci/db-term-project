@@ -1,1 +1,87 @@
-﻿% TODO: This section will be completed by the assigned team member.
+% Author: Muhammed Sait Alçın
+\subsection{Muhammed Sait Alç\i{}n (820220712) --- \texttt{navaids} Module}
+\label{subsec:navaids}
+
+\paragraph{Owned Table:} \texttt{navaids} stores navigation aids such as VOR and NDB stations. Its primary key is \texttt{id}. The optional \texttt{iso\_country} and \texttt{associated\_airport} fields reference \texttt{countries.code} and \texttt{airports.ident}, respectively. The airport reference uses the unique identifier rather than the numeric airport ID.
+
+\paragraph{Web Endpoints and UI (\texttt{web/navaids\_bp.py}):}
+The \texttt{/navaids} Blueprint calls the backend manager and analytics functions.
+\begin{itemize}
+    \item \texttt{GET /navaids/}: searches by positive integer \texttt{navaid\_id} and displays the record.
+    \item \texttt{GET/POST /navaids/add}: inserts a record through \texttt{insert\_basic\_navaid}.
+    \item \texttt{GET/POST /navaids/<id>/edit}: updates editable fields through \texttt{update\_navaid}; the ID stays fixed.
+    \item \texttt{POST /navaids/<id>/delete}: calls \texttt{delete\_navaid}. A GET request cannot delete a record.
+    \item \texttt{GET /navaids/analytics}: accepts \texttt{country\_code} and \texttt{min\_count} to display the two reports below.
+\end{itemize}
+The search uses the database ID, not the station ident. The forms expose the basic fields used by the manager; coordinates and DME details remain in the table but are not edited by these forms.
+
+\noindent\begin{minipage}{\linewidth}
+\paragraph{CRUD SQL Queries (\texttt{backend/navaids\_manager.py}):}\mbox{}
+\begin{lstlisting}[language=SQL]
+-- READ (get_navaid_by_id)
+SELECT id, ident, name, type, frequency_khz,
+       iso_country, power, associated_airport
+FROM navaids
+WHERE id = %s;
+
+-- CREATE (insert_basic_navaid)
+INSERT INTO navaids
+    (id, ident, name, type, frequency_khz,
+     iso_country, power, associated_airport)
+VALUES (%s, %s, %s, %s, %s, %s, %s, %s);
+
+-- UPDATE (update_navaid)
+UPDATE navaids
+SET ident = %s, name = %s, type = %s,
+    frequency_khz = %s, iso_country = %s,
+    power = %s, associated_airport = %s
+WHERE id = %s;
+
+-- DELETE (delete_navaid)
+DELETE FROM navaids WHERE id = %s;
+\end{lstlisting}
+\end{minipage}
+
+\noindent\begin{minipage}{\linewidth}
+\paragraph{Analytical Queries (\texttt{backend/analytics\_navaids.py}):}\mbox{}
+\begin{lstlisting}[language=SQL]
+-- get_navaids_by_country
+SELECT n.name AS navaid_name,
+       n.type AS navaid_type,
+       a.name AS airport_name
+FROM navaids AS n
+JOIN countries AS c ON c.code = n.iso_country
+LEFT JOIN airports AS a
+    ON a.ident = n.associated_airport
+WHERE c.code = %s
+ORDER BY n.name, n.ident;
+
+-- get_navaid_type_counts_over
+SELECT type AS navaid_type,
+       COUNT(*) AS navaid_count
+FROM navaids
+WHERE type IS NOT NULL
+GROUP BY type
+HAVING COUNT(*) > %s
+ORDER BY navaid_count DESC, navaid_type ASC;
+\end{lstlisting}
+\end{minipage}
+
+The country report retains stations without an associated airport because the airport join is a \texttt{LEFT JOIN}. The type report applies its threshold after grouping. With the loaded CSV data and a threshold of 100, it returned seven types; NDB had 6,609 records and VOR-DME had 2,601.
+
+\paragraph{Validation and Security:}
+The web routes trim text, uppercase codes, require the ID, ident, name and type on insertion, and parse numeric inputs as integers. An invalid analytics threshold falls back to 100. The manager binds values using \texttt{\%s} parameters, rolls back failed writes, and closes connections. Update and delete check the affected row count. Foreign keys reject unknown country or airport codes. Deletion is POST only, and successful writes redirect to the search page.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{images/navaids_index.png}
+    \caption{Navaid search for ID 85257, showing the Adana record and edit and delete controls.}
+    \label{fig:navaids-index}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{images/navaids_analytics.png}
+    \caption{Country JOIN results for AG and type counts with a threshold of 100.}
+    \label{fig:navaids-analytics}
+\end{figure}

@@ -1,1 +1,172 @@
-﻿% TODO: This section will be completed by the assigned team member.
+% Author: Muhammed Sait Alçın
+\section{Database Design and Entity Relationships}
+\label{sec:database-design}
+
+The database contains seven relations. Each table has an integer primary key \texttt{id}. Countries and regions also have unique codes, and airports have a unique \texttt{ident}. These alternate keys let the schema preserve the identifiers used in the source files.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{images/database_er.png}
+    \caption{Entity relationships. Arrows run from a referenced table to the table containing its foreign key; one parent can have many children. Only key fields are shown.}
+    \label{fig:database-er}
+\end{figure}
+
+\subsection{Relational Schema}
+The following schema lists the columns and their PostgreSQL types from \path{sql_scripts/01_init.sql}. The key constraints added by the subsequent scripts are described below. Unquoted PostgreSQL identifiers are folded to lowercase.
+
+\noindent\begin{minipage}{\linewidth}
+\paragraph{\texttt{countries}:}\mbox{}
+\begin{lstlisting}
+countries (
+    id INTEGER PRIMARY KEY,
+    code VARCHAR(2) NOT NULL UNIQUE,
+    name VARCHAR(100) NOT NULL,
+    continent VARCHAR(2) NOT NULL,
+    wikipedia_link TEXT,
+    keywords TEXT
+)
+\end{lstlisting}
+\end{minipage}
+
+\noindent\begin{minipage}{\linewidth}
+\paragraph{\texttt{regions}:}\mbox{}
+\begin{lstlisting}
+regions (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    local_code TEXT NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    continent VARCHAR(2) NOT NULL,
+    iso_country VARCHAR(2) NOT NULL,
+    wikipedia_link TEXT,
+    keywords TEXT
+)
+\end{lstlisting}
+\end{minipage}
+
+\noindent\begin{minipage}{\linewidth}
+\paragraph{\texttt{airports}:}\mbox{}
+\begin{lstlisting}
+airports (
+    id INT PRIMARY KEY,
+    ident VARCHAR(20),
+    type VARCHAR(50),
+    name VARCHAR(255),
+    latitude_deg DECIMAL,
+    longitude_deg DECIMAL,
+    elevation_ft INT,
+    continent VARCHAR(10),
+    iso_country VARCHAR(10),
+    iso_region VARCHAR(20),
+    municipality VARCHAR(255),
+    scheduled_service VARCHAR(10),
+    icao_code VARCHAR(20),
+    iata_code VARCHAR(20),
+    gps_code VARCHAR(20),
+    local_code VARCHAR(20),
+    home_link TEXT,
+    wikipedia_link TEXT,
+    keywords TEXT
+)
+\end{lstlisting}
+\end{minipage}
+
+\noindent\begin{minipage}{\linewidth}
+\paragraph{\texttt{runways}:}\mbox{}
+\begin{lstlisting}
+runways (
+    id INT PRIMARY KEY,
+    airport_ref INT,
+    airport_ident VARCHAR(20),
+    length_ft INT,
+    width_ft INT,
+    surface VARCHAR(100),
+    lighted INT,
+    closed INT,
+    le_ident VARCHAR(20),
+    le_latitude_deg DECIMAL,
+    le_longitude_deg DECIMAL,
+    le_elevation_ft INT,
+    le_heading_degT DECIMAL,
+    le_displaced_threshold_ft INT,
+    he_ident VARCHAR(20),
+    he_latitude_deg DECIMAL,
+    he_longitude_deg DECIMAL,
+    he_elevation_ft INT,
+    he_heading_degT DECIMAL,
+    he_displaced_threshold_ft INT
+)
+\end{lstlisting}
+\end{minipage}
+
+\noindent\begin{minipage}{\linewidth}
+\paragraph{\texttt{airport\_frequencies}:}\mbox{}
+\begin{lstlisting}
+airport_frequencies (
+    id              INTEGER PRIMARY KEY,
+    airport_ref     INTEGER NOT NULL,
+    airport_ident   VARCHAR(20),
+    type            VARCHAR(30),
+    description     TEXT,
+    frequency_mhz   NUMERIC(7,3)
+)
+\end{lstlisting}
+\end{minipage}
+
+\noindent\begin{minipage}{\linewidth}
+\paragraph{\texttt{airport\_comments}:}\mbox{}
+\begin{lstlisting}
+airport_comments (
+    id               INTEGER PRIMARY KEY,
+    thread_ref       INTEGER,
+    airport_ref      INTEGER NOT NULL,
+    airport_ident    VARCHAR(20),
+    comment_date     TIMESTAMP,
+    member_nickname  VARCHAR(100),
+    subject          TEXT,
+    body             TEXT
+)
+\end{lstlisting}
+\end{minipage}
+
+\noindent\begin{minipage}{\linewidth}
+\paragraph{\texttt{navaids}:}\mbox{}
+\begin{lstlisting}
+navaids (
+    id INTEGER PRIMARY KEY,
+    filename TEXT,
+    ident VARCHAR(20),
+    name VARCHAR(100),
+    type VARCHAR(50),
+    frequency_khz INTEGER,
+    latitude_deg DOUBLE PRECISION,
+    longitude_deg DOUBLE PRECISION,
+    elevation_ft INTEGER,
+    iso_country VARCHAR(10),
+    dme_frequency_khz INTEGER,
+    dme_channel TEXT,
+    dme_latitude_deg DOUBLE PRECISION,
+    dme_longitude_deg DOUBLE PRECISION,
+    dme_elevation_ft INTEGER,
+    slaved_variation_deg DOUBLE PRECISION,
+    magnetic_variation_deg DOUBLE PRECISION,
+    usageType TEXT,
+    power VARCHAR(20),
+    associated_airport VARCHAR(20)
+)
+\end{lstlisting}
+\end{minipage}
+
+\subsection{Keys and Integrity Constraints}
+The \texttt{02} scripts add the following references:
+
+\begin{itemize}\raggedright
+    \item \texttt{regions.iso\_country} references \texttt{countries.code}.
+    \item In \texttt{airports}, \texttt{iso\_country} references \texttt{countries.code}; \texttt{iso\_region} references \texttt{regions.code}.
+    \item In \texttt{navaids}, \texttt{iso\_country} references \texttt{countries.code}; \texttt{associated\_airport} references \texttt{airports.ident}.
+    \item The \texttt{airport\_ref} columns in \texttt{runways}, \texttt{airport\_frequencies}, and \texttt{airport\_comments} reference \texttt{airports.id}.
+\end{itemize}
+
+The \texttt{UNIQUE} constraint on \texttt{airports.ident} is required before PostgreSQL can create the navaid foreign key to that column. The schema also checks that the continent values in countries and regions belong to \texttt{AF}, \texttt{AN}, \texttt{AS}, \texttt{EU}, \texttt{NA}, \texttt{OC}, or \texttt{SA}. Country and region codes are required for regions; airport country and region references and the two navaid references may be null. The frequency and comment tables require an airport reference, while the runway reference is nullable.
+
+A foreign key prevents a non-null reference from pointing to a missing parent. The scripts do not specify cascading deletes, so a referenced parent cannot be deleted while dependent rows still point to it. This matters for airports because several tables refer to the same airport using either its numeric ID or its ident.
