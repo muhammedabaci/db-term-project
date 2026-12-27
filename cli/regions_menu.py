@@ -1,3 +1,5 @@
+# Author: Osman Nuri Akdeniz
+
 """Bölge (Regions) CRUD ve analitik raporları için CLI alt menüsü."""
 
 from backend.analytics_regions import (

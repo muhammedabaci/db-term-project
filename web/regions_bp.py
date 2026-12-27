@@ -1,3 +1,5 @@
+# Author: Osman Nuri Akdeniz
+
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from backend.analytics_regions import (

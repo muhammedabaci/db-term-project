@@ -1,1 +1,111 @@
-﻿% TODO: This section will be completed by the assigned team member.
+﻿% Author: Osman Nuri Akdeniz
+\subsection{Osman Nuri Akdeniz (820230315) — \texttt{countries} and \texttt{regions} Modules}
+\label{subsec:countries-regions}
+\sloppy % allow line breaks around long \texttt{} identifiers in this section
+
+\paragraph{Owned Tables:} \texttt{countries} (249 rows) and \texttt{regions} (3,987 rows). \texttt{regions}, \texttt{airports}, and \texttt{navaids} refer to \texttt{countries}, and \texttt{airports} also refer to \texttt{regions}. The foreign key from \texttt{regions} to \texttt{countries} (\texttt{fk\_regions\_country}) is defined in \texttt{sql\_scripts/02\_alter\_regions.sql}.
+
+\paragraph{Web Endpoints and UI (\texttt{web/countries\_bp.py}, \texttt{web/regions\_bp.py}):}
+Each table has its own Blueprint, so the routes are under \texttt{/countries} and \texttt{/regions}.
+\begin{itemize}
+    \item \texttt{GET /countries/}: looks up one country by its two-letter ISO code (\texttt{?code=TR}) and shows its record.
+    \item \texttt{/countries/add}, \texttt{/countries/<code>/edit}, \texttt{/countries/<code>/delete}: add, update, and delete a country through \texttt{insert\_country}, \texttt{update\_country}, and \texttt{delete\_country}. Optional fields (\texttt{wikipedia\_link}, \texttt{keywords}) that are left empty are saved as \texttt{NULL}. The edit form changes \texttt{name} and \texttt{continent}; the code is shown but cannot be edited, because other tables refer to it. A country cannot be deleted while a region, airport, or navaid still refers to it.
+    \item \texttt{GET /regions/}: lists all regions of a country (\texttt{?country=TR}) through \texttt{get\_regions\_by\_country}, with update and delete buttons on each row (Figure~\ref{fig:regions-index}).
+    \item \texttt{/regions/add}, \texttt{/regions/<code>/edit}, \texttt{/regions/<code>/delete}: add, update, and delete a region through \texttt{insert\_region}, \texttt{update\_region}, and \texttt{delete\_region}. The edit form changes \texttt{name}, \texttt{continent}, and \texttt{iso\_country}, and the code cannot be edited. A region cannot be deleted while an airport uses it.
+    \item \texttt{GET /regions/analytics}: shows two reports: the regions of a continent, and the regions with more airports than a given limit (Figure~\ref{fig:regions-analytics}). The continent and the limit come from the query string (\texttt{continent} and \texttt{min\_count}).
+\end{itemize}
+
+\noindent\begin{minipage}{\linewidth}
+\paragraph{CRUD SQL Queries — \texttt{countries} (\texttt{backend/countries\_manager.py}):}\mbox{}
+\begin{lstlisting}[language=SQL]
+-- READ (get_country_by_code)
+SELECT id, code, name, continent, wikipedia_link, keywords
+FROM countries
+WHERE code = %s;
+
+-- CREATE (insert_country)
+INSERT INTO countries (id, code, name, continent, wikipedia_link, keywords)
+VALUES (%s, %s, %s, %s, %s, %s);
+
+-- UPDATE (update_country)
+UPDATE countries
+SET name = %s, continent = %s
+WHERE code = %s;
+
+-- DELETE (delete_country)
+DELETE FROM countries
+WHERE code = %s;
+\end{lstlisting}
+\end{minipage}
+
+\noindent\begin{minipage}{\linewidth}
+\paragraph{CRUD SQL Queries — \texttt{regions} (\texttt{backend/regions\_manager.py}):}\mbox{}
+\begin{lstlisting}[language=SQL]
+-- READ (get_regions_by_country)
+SELECT id, code, local_code, name, continent, iso_country
+FROM regions
+WHERE iso_country = %s
+ORDER BY code;
+
+-- CREATE (insert_region)
+INSERT INTO regions (id, code, local_code, name, continent, iso_country,
+                     wikipedia_link, keywords)
+VALUES (%s, %s, %s, %s, %s, %s, %s, %s);
+
+-- UPDATE (update_region)
+UPDATE regions
+SET name = %s, continent = %s, iso_country = %s
+WHERE code = %s;
+
+-- DELETE (delete_region)
+DELETE FROM regions
+WHERE code = %s;
+\end{lstlisting}
+\end{minipage}
+
+\noindent\begin{minipage}{\linewidth}
+\paragraph{Non-Trivial Analytical Queries (\texttt{backend/analytics\_regions.py}):}\mbox{}
+\begin{lstlisting}[language=SQL]
+-- 1. INNER JOIN (get_regions_by_continent)
+SELECT r.code AS region_code, r.name AS region_name,
+       c.name AS country_name
+FROM regions r
+INNER JOIN countries c ON r.iso_country = c.code
+WHERE r.continent = %s
+ORDER BY c.name, r.name;
+
+-- 2. 3-Table JOIN with GROUP BY & HAVING (get_regions_with_many_airports)
+SELECT r.code AS region_code, r.name AS region_name,
+       c.name AS country_name, COUNT(a.id) AS total_airports
+FROM regions r
+INNER JOIN countries c ON r.iso_country = c.code
+INNER JOIN airports a ON a.iso_region = r.code
+GROUP BY r.code, r.name, c.name
+HAVING COUNT(a.id) > %s
+ORDER BY total_airports DESC, r.code;
+\end{lstlisting}
+\end{minipage}
+
+The second query groups by \texttt{r.code} and not by region name, because region names are not unique: for example, 248 regions are named \texttt{(unassigned)}. Grouping only by name would put the airports of all these regions into a single row. With the default limit of 100, the report returns 132 regions, and Texas is first with 3,893 airports. The continent report returns 1,093 regions for \texttt{EU}.
+
+When the CSV files were first imported with DBeaver, empty fields were stored as empty strings instead of \texttt{NULL} and had to be fixed with \texttt{UPDATE} statements. While checking this, two values that look like problems turned out to be real data: \texttt{NA} is the country code of Namibia (and the continent code of North America), and many region local codes start with a zero, such as \texttt{01}. For this reason \texttt{local\_code} is stored as \texttt{TEXT}, and \texttt{NA} is never treated as an empty value. The Docker scripts now load the files with \texttt{COPY}, which stores empty fields as \texttt{NULL} directly.
+
+\paragraph{Validation and Security:}
+Besides the parameterized queries described in Section~\ref{sec:intro}, the Flask layer cleans the input before calling the backend. It strips spaces, converts codes to uppercase, checks that required fields are filled, and makes sure IDs are integers. If \texttt{min\_count} is not a valid number, the analytics page uses \texttt{100}. The continent is selected from a fixed list that matches \texttt{chk\_countries\_continent} and \texttt{chk\_regions\_continent}, but \texttt{update\_country} still catches a \texttt{CheckViolation} if a wrong value gets through.
+
+Deleting works only with \texttt{POST}, as in the airports module. When a \texttt{ForeignKeyViolation} happens, the page shows a Bootstrap \texttt{flash()} error, and after a successful insert, update, or delete the user is redirected to a \texttt{GET} page (PRG pattern). One weakness remains: the edit form can give a region a different continent than its country, and nothing in the database stops this (see Section~\ref{sec:normalization}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{images/regions_index.png}
+    \caption{Regions page: the regions of a country with update and delete buttons.}
+    \label{fig:regions-index}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\textwidth]{images/regions_analytics.png}
+    \caption{Regions analytics page with the JOIN and GROUP BY / HAVING reports (continent EU, limit set to 1000).}
+    \label{fig:regions-analytics}
+\end{figure}
+\par\fussy

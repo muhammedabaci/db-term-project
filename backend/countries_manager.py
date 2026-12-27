@@ -1,3 +1,5 @@
+# Author: Osman Nuri Akdeniz
+
 # backend/countries_manager.py
 
 import psycopg2
