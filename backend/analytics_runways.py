@@ -1,3 +1,5 @@
+# Author: Said Sezer
+
 """8. hafta: pistler için JOIN ve GROUP BY / HAVING raporları."""
 
 import psycopg2

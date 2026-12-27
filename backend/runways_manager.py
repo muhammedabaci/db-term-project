@@ -1,3 +1,5 @@
+# Author: Said Sezer
+
 import psycopg2
 from backend.db_connection import get_connection
 

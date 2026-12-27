@@ -1,1 +1,107 @@
-﻿% TODO: This section will be completed by the assigned team member.
+﻿% Author: Said Sezer
+\section{Testing, Clean Installation Verification, and Live Demo Flow}
+\label{sec:testing-demo}
+
+We verified the project on a fresh PostgreSQL container, ran the CRUD and foreign-key checks across all seven backend managers along with the \texttt{unittest} files under \texttt{tests/}, and prepared a three-minute live demo script.
+
+\subsection{Clean Docker Installation Verification}
+\texttt{docker-compose.yml} starts PostgreSQL~15 in a container named \texttt{aviation\_db} (port \texttt{54321:5432}, database \texttt{ourairports}, user \texttt{admin}, password read from \texttt{.env}). It mounts \texttt{./sql\_scripts} to \texttt{/docker-entrypoint-initdb.d} and \texttt{./data} to \texttt{/csv\_data}. On an empty volume, PostgreSQL creates the tables, attaches the constraints, and imports the CSV files automatically.
+
+\noindent\begin{minipage}{\linewidth}
+\paragraph{Clean-Install Commands:}\mbox{}
+\begin{lstlisting}[language=bash]
+# 1. Remove any existing container and named PostgreSQL volume, then recreate
+docker compose down -v
+docker compose up -d
+
+# 2. Check row counts across all 7 tables
+docker exec aviation_db psql -U admin -d ourairports -c "
+  SELECT 'airports' AS tbl, COUNT(*) FROM airports
+  UNION ALL SELECT 'runways', COUNT(*) FROM runways
+  UNION ALL SELECT 'navaids', COUNT(*) FROM navaids
+  UNION ALL SELECT 'countries', COUNT(*) FROM countries
+  UNION ALL SELECT 'regions', COUNT(*) FROM regions
+  UNION ALL SELECT 'airport_frequencies', COUNT(*) FROM airport_frequencies
+  UNION ALL SELECT 'airport_comments', COUNT(*) FROM airport_comments;
+"
+
+# 3. Start the Flask web app (with venv active)
+python app.py
+\end{lstlisting}
+\end{minipage}
+
+PostgreSQL runs the init scripts in alphabetical order. First, \texttt{01\_init.sql} creates the 7 tables with their primary keys, 2 \texttt{CHECK} constraints (\texttt{chk\_countries\_continent}, \texttt{chk\_regions\_continent}), and 2 \texttt{UNIQUE} constraints (\texttt{countries.code}, \texttt{regions.code}). Next, the six \texttt{02\_alter\_*.sql} files add \texttt{uq\_airports\_ident} (in \texttt{02\_alter\_airports.sql}, before \texttt{02\_alter\_navaids.sql} references it) and all 8 foreign keys. Finally, \texttt{03\_insert\_data.sql} runs \texttt{COPY} parents-first (\texttt{countries}, \texttt{regions}, \texttt{airports}, then the four dependent tables). On a clean rebuild, all 196,711 rows loaded in about 3~seconds with no errors. Every table matched the counts in Table~\ref{tab:row-counts}, and \texttt{pg\_constraint} showed all 8 foreign keys, 2 \texttt{CHECK} constraints, and 3 \texttt{UNIQUE} constraints active.
+
+\subsection{CRUD, Referential Integrity (FK), and Automated Testing}
+We tested the application at three levels: the \texttt{\_\_main\_\_} CRUD/FK scripts inside each \texttt{backend/*\_manager.py} module, the \texttt{unittest} suites in \texttt{tests/}, and live requests against the Flask routes (Table~\ref{tab:test-matrix}).
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Test Coverage Across Database, Backend, CLI, and Web Layers}
+    \label{tab:test-matrix}
+    \begin{tabular}{>{\raggedright\arraybackslash}p{3.5cm} >{\raggedright\arraybackslash}p{5.5cm} >{\raggedright\arraybackslash}p{5.2cm}}
+        \toprule
+        \textbf{Test Layer / Target} & \textbf{Scenarios Executed} & \textbf{Observed Result} \\
+        \midrule
+        \texttt{backend.\-runways\_\-manager} &
+        Read top~5 and \texttt{airport\_ref=6523}; insert and update runway \texttt{999999}; update with \texttt{airport\_ref=-1}; update/delete missing ID; delete \texttt{999999}. &
+        CRUD passed; \texttt{fk\_\-runways\_\-airport} rejected \texttt{-1} and rolled back; \texttt{rowcount == 0} returned \texttt{False}; test row removed. \\
+        \midrule
+        \texttt{backend.\-airports\_\-manager} &
+        Look up \texttt{LTFM} (ID 317457); insert and update \texttt{TEST-01}; update with country \texttt{XX}; delete referenced \texttt{LTFM}; delete \texttt{TEST-01}. &
+        \texttt{fk\_\-airports\_\-country} rejected \texttt{XX}; \texttt{ForeignKeyViolation} blocked deleting \texttt{LTFM}; unreferenced \texttt{TEST-01} deleted. \\
+        \midrule
+        Other 5 managers (\texttt{countries}, \texttt{regions}, \texttt{navaids}, \texttt{frequencies}, \texttt{comments}) &
+        Ran \texttt{python -m backend.<module>} for each manager: insert, update, invalid FK update, parent delete block, missing-row checks, and cleanup. &
+        All 5 passed: deleting referenced \texttt{TR} and \texttt{TR-34} failed as expected; bad FKs rolled back; test rows cleaned up. \\
+        \midrule
+        \texttt{tests/test\_\-analytics\_\-runways.py} &
+        7 \texttt{unittest} cases: mocked DB errors and connection close, SQLi payload binding (\texttt{"0; DROP TABLE runways; -{}-"}), and \texttt{RUN\_DB\_TESTS=1} PostgreSQL \texttt{TEMP TABLE} tests. &
+        7/7 passed (\texttt{OK}); strict \texttt{>} bounds (\texttt{10000}~ft, \texttt{1000} rows), \texttt{NULL} lengths, and \texttt{\%s} binding verified without changing live tables. \\
+        \midrule
+        \texttt{tests/test\_\-runways\_\-menu.py} &
+        9 mocked \texttt{unittest} cases for CLI retry prompts, default thresholds, \texttt{NULL} printed as \texttt{-}, uppercase code normalization, and the 20-row limit. &
+        Covers every submenu path (requires Python~3.10+ for the union type hints in \texttt{cli/utils.py}). \\
+        \midrule
+        Flask Web App (\texttt{app.py}, \texttt{web/*\_bp.py}) &
+        Loaded \texttt{/runways/?airport\_ref=317457} (6 \texttt{LTFM} runways) and \texttt{/runways/analytics} (5 lighted runways \texttt{>16000}~ft; 10 surfaces \texttt{>1000}) in the browser. &
+        HTTP~200 with live PostgreSQL data, PRG redirects with Bootstrap \texttt{flash()} alerts, and \texttt{POST}-only delete routes. \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Three-Minute Live Demo Flow}
+Table~\ref{tab:demo-flow} breaks the three-minute presentation into five steps covering setup, CRUD, foreign-key checks, analytics, and automated tests.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Three-Minute Live Demonstration Plan}
+    \label{tab:demo-flow}
+    \begin{tabular}{>{\raggedright\arraybackslash}p{1.8cm} >{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{9.0cm}}
+        \toprule
+        \textbf{Time} & \textbf{Stage} & \textbf{Live Actions} \\
+        \midrule
+        0:00--0:30 &
+        Docker \& Dashboard &
+        Show the running \texttt{aviation\_db} container, open \texttt{http://127.0.0.1:5000}, and walk through the 7-table dataset (196,711 rows) and no-ORM layout (\texttt{web/} calling \texttt{backend/} against PostgreSQL). \\
+        \midrule
+        0:30--1:15 &
+        Search \& CRUD (PRG) &
+        Open \texttt{/runways/} and filter by \texttt{airport\_ref=317457} to list the 6 runways of \texttt{LTFM}. Add runway \texttt{999999} under \texttt{317457}, show the PRG redirect and success \texttt{flash()}, edit its length and surface on \texttt{/runways/999999/edit}, then delete it via the \texttt{POST} form. \\
+        \midrule
+        1:15--2:00 &
+        Foreign-Key Checks &
+        Try inserting a runway with \texttt{airport\_ref=999999999} so \texttt{fk\_runways\_airport} triggers a rollback and error alert. Then try deleting a referenced parent (\texttt{LTFM} in \texttt{/airports/} or \texttt{TR} in \texttt{/countries/}) to show PostgreSQL \texttt{NO ACTION} protection. \\
+        \midrule
+        2:00--2:40 &
+        Multi-Table Analytics &
+        Open \texttt{/runways/analytics} to show the 3-table \texttt{INNER JOIN} (lighted runways with \texttt{airports} and \texttt{regions}) and the \texttt{GROUP BY / HAVING} surface counts. Change the thresholds live, then switch to \texttt{/airports/analytics} for a second module. \\
+        \midrule
+        2:40--3:00 &
+        Tests \& Wrap-Up &
+        Run \texttt{RUN\_DB\_TESTS=1 python -m unittest tests/test\_analytics\_runways.py -v} (or \texttt{python -m backend.runways\_manager}) in the terminal to show parameterized SQL checks, \texttt{TEMP TABLE} isolation, and a clean database afterward. \\
+        \bottomrule
+    \end{tabular}
+\end{table}

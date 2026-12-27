@@ -1,1 +1,97 @@
-﻿% TODO: This section will be completed by the assigned team member.
+﻿% Author: Said Sezer
+\subsection{Said Sezer (820230307) — \texttt{runways} Module}
+\label{subsec:runways}
+
+\paragraph{Owned Table:} \texttt{runways} (48,363 rows). It is a child table referencing \texttt{airports(id)} via the foreign key \texttt{fk\_runways\_airport} on \texttt{airport\_ref} (\texttt{sql\_scripts/02\_alter\_runways.sql}).
+
+\paragraph{Web Endpoints and UI (\texttt{web/runways\_bp.py}):}
+All routes sit under the \texttt{/runways} Blueprint prefix and render Bootstrap~5 templates from \texttt{templates/runways/}:
+\begin{itemize}
+    \item \texttt{GET /runways/}: Lists runways with a row limit (\texttt{?limit=20}, maximum 500), shows a single runway card when \texttt{?runway\_id=...} is passed (\texttt{get\_runway\_by\_id}), or filters an airport's runways with \texttt{?airport\_ref=...} (\texttt{get\_runways\_by\_airport}).
+    \item \texttt{GET/POST /runways/add}: Checks the submitted fields and inserts a new runway with \texttt{add\_runway}.
+    \item \texttt{GET/POST /runways/<int:runway\_id>/edit}: Loads the runway, keeps \texttt{id} read-only, and updates the remaining fields via \texttt{update\_runway}.
+    \item \texttt{POST /runways/<int:runway\_id>/delete}: Accepts only \texttt{POST} (\texttt{delete\_runway}), asks for browser confirmation, and redirects back to \texttt{/runways/}.
+    \item \texttt{GET /runways/analytics}: Runs the two analytical queries (\texttt{?min\_length=10000\&min\_count=1000}): lighted runways above the length threshold (3-table \texttt{INNER JOIN}) and surface types above the count threshold (\texttt{GROUP BY / HAVING}).
+\end{itemize}
+
+\noindent\begin{minipage}{\linewidth}
+\paragraph{CRUD SQL Queries (\texttt{backend/runways\_manager.py}):}\mbox{}
+\begin{lstlisting}[language=SQL]
+-- READ (get_runways / get_runways_by_airport / get_runway_by_id)
+SELECT id, airport_ref, airport_ident, length_ft, width_ft,
+       surface, lighted, closed, le_ident, he_ident
+FROM runways
+ORDER BY id
+LIMIT %s;
+
+SELECT id, airport_ref, airport_ident, length_ft, width_ft,
+       surface, lighted, closed, le_ident, he_ident
+FROM runways
+WHERE airport_ref = %s
+ORDER BY id;
+
+SELECT id, airport_ref, airport_ident, length_ft, width_ft,
+       surface, lighted, closed, le_ident, he_ident
+FROM runways
+WHERE id = %s;
+
+-- CREATE (add_runway)
+INSERT INTO runways (
+    id, airport_ref, airport_ident, length_ft, width_ft,
+    surface, lighted, closed, le_ident, he_ident
+)
+VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
+
+-- UPDATE (update_runway)
+UPDATE runways
+SET airport_ref = %s, airport_ident = %s, length_ft = %s,
+    width_ft = %s, surface = %s, lighted = %s, closed = %s,
+    le_ident = %s, he_ident = %s
+WHERE id = %s;
+
+-- DELETE (delete_runway)
+DELETE FROM runways
+WHERE id = %s;
+\end{lstlisting}
+\end{minipage}
+
+\noindent\begin{minipage}{\linewidth}
+\paragraph{Non-Trivial Analytical Queries (\texttt{backend/analytics\_runways.py}):}\mbox{}
+\begin{lstlisting}[language=SQL]
+-- 1. 3-Table INNER JOIN (get_lighted_runways)
+SELECT rw.id AS runway_id,
+       a.name AS airport_name,
+       r.name AS region_name,
+       rw.surface,
+       rw.length_ft
+FROM runways rw
+INNER JOIN airports a ON rw.airport_ref = a.id
+INNER JOIN regions r ON a.iso_region = r.code
+WHERE rw.length_ft > %s AND rw.lighted = 1
+ORDER BY rw.length_ft DESC, rw.id;
+
+-- 2. GROUP BY & HAVING (get_surfaces_with_many_runways)
+SELECT surface, COUNT(*) AS total_runways
+FROM runways
+GROUP BY surface
+HAVING COUNT(*) > %s
+ORDER BY total_runways DESC, surface;
+\end{lstlisting}
+\end{minipage}
+
+\paragraph{Validation and Security:}
+Every query uses \texttt{\%s} parameter binding and closes its cursor and connection in a \texttt{finally} block. Updates and deletes check \texttt{cursor.rowcount == 0} so missing IDs return \texttt{False} instead of failing silently. In \texttt{web/runways\_bp.py}, \texttt{\_parse\_int} checks integer bounds up to PostgreSQL's 32-bit \texttt{INT} limit (\texttt{2,147,483,647}) and restricts \texttt{lighted} and \texttt{closed} to \texttt{0} or \texttt{1}. Bad query parameters fall back to defaults (\texttt{limit=20}, \texttt{min\_length=10000}, \texttt{min\_count=1000}) with a warning flash. Text fields (\texttt{airport\_ident}, \texttt{surface}, \texttt{le\_ident}, \texttt{he\_ident}) are trimmed and uppercased, and empty optional fields are stored as \texttt{NULL}. Deletes accept only \texttt{POST}; duplicate primary keys or missing \texttt{airport\_ref} values trigger \texttt{conn.rollback()} and show a Bootstrap \texttt{flash()} message after a PRG redirect. The CLI submenu (\texttt{cli/runways\_menu.py}) calls the same backend functions, and \texttt{tests/test\_analytics\_runways.py} and \texttt{tests/test\_runways\_menu.py} test the queries and menu flows.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{images/runways_index.png}
+    \caption{Runways search and filtered list for \texttt{LTFM} (\texttt{\#317457}) with edit and delete actions.}
+    \label{fig:runways-index}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{images/runways_analytics.png}
+    \caption{Runways analytics: 3-table \texttt{INNER JOIN} for lighted runways and \texttt{GROUP BY / HAVING} surface counts.}
+    \label{fig:runways-analytics}
+\end{figure}
