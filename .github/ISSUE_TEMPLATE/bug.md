@@ -4,6 +4,7 @@ about: Docker, SQL scripti veya kod çalıştırma sırasında karşılaşılan 
 title: "[BUG] "
 labels: bug
 ---
+<!-- Author: Muhammed Abacı -->
 
 ### ⚠️ Karşılaşılan Sorun
 <!-- Hangi işlemi yaparken hata aldınız? -->
