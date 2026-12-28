@@ -4,6 +4,7 @@ about: Takım üyelerine atanacak geliştirme ve analiz görevleri
 title: "[TASK] "
 labels: task
 ---
+<!-- Author: Muhammed Abacı -->
 
 ### 🎯 Görev Tanımı
 <!-- Bu görevde ne yapılması bekleniyor? -->

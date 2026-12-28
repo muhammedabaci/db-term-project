@@ -1,3 +1,4 @@
+<!-- Author: Muhammed Abacı -->
 # ✈️ Havacılık Veritabanı Projesi (Aviation Database)
 
 Bu proje, İstanbul Teknik Üniversitesi (İTÜ) Veritabanı Sistemleri dersi kapsamında geliştirilen; havacılık verilerinin (havalimanları, pistler, frekanslar, navigasyon cihazları, ülkeler, bölgeler ve yorumlar) ilişkisel bir veritabanı (PostgreSQL) üzerinde tutulmasını, yönetilmesini ve analiz edilmesini sağlayan tam kapsamlı bir veritabanı yönetim sistemidir.
@@ -26,12 +27,14 @@ Proje, **Katman Ayrımı (Separation of Concerns)** prensibiyle tasarlanmıştı
 ├── cli/                    # Alternatif terminal arayüzü alt menüleri ve girdi doğrulama araçları
 ├── data/                   # Veritabanına aktarılacak ham CSV dosyaları
 ├── sql_scripts/            # İskelet (01), kısıtlamalar (02) ve otomatik veri ekleme (03)
+├── report/                 # Final raporu (LaTeX kaynağı, görseller ve main.pdf)
 ├── tests/                  # Birim ve geçici tablo (TEMP TABLE) entegrasyon testleri
 ├── .gitignore              # Git takibi dışında bırakılan dosyalar (.env, venv/ vb.)
 ├── README.md               # Proje dokümantasyonu
 ├── app.py                  # Flask Web Uygulaması giriş noktası
 ├── docker-compose.yml      # PostgreSQL 15 Docker yapılandırması (Port: 54321:5432)
 ├── main.py                 # Terminal arayüzü (CLI) giriş noktası
+├── presentation.pptx       # Proje sunumu
 └── requirements.txt        # Python kütüphaneleri (Flask, psycopg2-binary, python-dotenv)
 ```
 
@@ -144,4 +147,4 @@ Projemizin 5. ile 12. haftalar arasındaki çevik (agile) geliştirme süreci a�
 - [x] **Hafta 9: Modüler CLI Arayüzü, Hata Yönetimi ve Güvenlik** (`main.py`, `cli/` alt menüleri, `cli/utils.py`).
 - [x] **Hafta 10: Tam CRUD (`UPDATE`, `DELETE`) ve Referans Bütünlüğü Yönetimi** (`ForeignKeyViolation` koruması).
 - [x] **Hafta 11: Web Uygulaması Arayüzü Geliştirme** (Flask Blueprint mimarisi ile 7 modülün `backend/` entegrasyonu).
-- [ ] **Hafta 12: Final Raporu, Dokümantasyon, Son Testler ve Teslim.**
+- [x] **Hafta 12: Final Raporu, Dokümantasyon, Son Testler ve Teslim.**
