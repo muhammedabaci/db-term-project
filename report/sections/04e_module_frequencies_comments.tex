@@ -12,7 +12,7 @@ The tables we cover in this part are airport\_frequencies and airport\_comments 
 The blue prints for both are the same except that the frequencies have an extra analytics page:
 
 \begin{itemize}
-    \item \texttt{GET /frequencies/} and \texttt{GET /comments/}: This shows all the rows for one airport based on the number id (in the query string), e.g. \texttt{?airport\_ref=3471} (see Figure~\ref{fig:frequencies_list}).
+    \item \texttt{GET /frequencies/} and \texttt{GET /comments/}: This shows all the rows for one airport (for comments the latest 20, up to 200) based on the number id (in the query string), e.g. \texttt{?airport\_ref=3471} (see Figure~\ref{fig:frequencies_list}).
     \item \texttt{GET/POST /frequencies/add} and \texttt{/comments/add}: This opens up the form and adds the new row when posted.
     \item \texttt{GET/POST /frequencies/airport/<airport\_ref>/<freq\_id>/edit} (same for \texttt{/comments/}): This updates the record. The Id's are read only here and can't be changed.
     \item \texttt{POST /frequencies/<freq\_id>/delete} (same for \texttt{/comments/}): This deletes the selected row. GETting this url returns a \texttt{405} error.
@@ -81,12 +81,12 @@ ORDER BY total DESC;
 \end{minipage}
 
 
-We were using the same four CRUD queries by changing the column names for the airport\_comments. In the first report, there are three tables joined together. The reason is all the requested datas are being held in three different tables, airport\_frequencies holding the airport ID, airports table holding the short country code... So to get the expected report, airport\_frequencies needs to be joined with airports and both with countries. And in the second report, there were 16 frequency types which are above 500, highest of them being TWR(3430), CTAF(3251) and UNIC(2938). This required threshold was put inside HAVING instead of WHERE because the counts don't exist until the PostgreSQL finishes grouping the rows.
+We were using the same four CRUD queries by changing the column names for the airport\_comments (plus date sorting, a limit and NOW()). In the first report, there are three tables joined together. The reason is all the requested datas are being held in three different tables, airport\_frequencies holding the airport ID, airports table holding the short country code... So to get the expected report, airport\_frequencies needs to be joined with airports and both with countries. And in the second report, there were 16 frequency types which are above 500, highest of them being TWR(3430), CTAF(3251) and UNIC(2938). This required threshold was put inside HAVING instead of WHERE because the counts don't exist until the PostgreSQL finishes grouping the rows.
 
 \subsubsection*{Validation, Security, and Current Limitations}
 
 Validation and security is held with these: Every value is being passed with \%s. Inputs are being trimmed. Code fields are getting uppercased. Empty field are rejected. ID's are limited to positive integers. Frequency values are limited to 0-9999.999 to fit inside the type we hold which is NUMERIC(7,3).
-The limitations, lacks, are: Search is only possible with numeric airport ID. On edit page, route loads 20-200 of the rows because there is not a single row get-by-ID. airport\_ident is just a text and is not being compared to airport\_ref.
+The limitations, lacks, are: Search is only possible with numeric airport ID. On edit page, route loads all the rows of the airport (up to 100,000 for comments) because there is not a single row get-by-ID. airport\_ident is just a text and is not being compared to airport\_ref.
 
 
 \begin{figure}[htbp]

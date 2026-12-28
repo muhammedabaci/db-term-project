@@ -37,7 +37,7 @@ Proje, **Katman Ayrımı (Separation of Concerns)** prensibiyle tasarlanmıştı
 
 ## 🚀 Kurulum ve Çalıştırma (Docker & Python)
 
-Projeyi bilgisayarınızda ayağa kaldırmak için **Docker** ve **Python 3.9+** kurulu olmalıdır. Kök dizinde veritabanı şifrenizi barındıran bir `.env` dosyası (örneğin: `DB_PASSWORD=gizlisifre`) bulunması zorunludur.
+Projeyi bilgisayarınızda ayağa kaldırmak için **Docker** ve **Python 3.10+** kurulu olmalıdır. Kök dizinde veritabanı şifrenizi barındıran bir `.env` dosyası (örneğin: `DB_PASSWORD=gizlisifre`) bulunması zorunludur.
 
 ### 1. Veritabanının Ayağa Kaldırılması
 Terminali projenin ana dizininde açarak aşağıdaki komutu çalıştırın:
